@@ -12,6 +12,7 @@ public class RendaMapper {
    public Renda mapearParaRenda(UUID idUser, RendaCreateDTO dto) {
       return new Renda(
          idUser,
+         dto.nome(),
          dto.descricao(),
          dto.valorLiquido(),
          dto.mesReferencia().withDayOfMonth(1)
@@ -22,6 +23,7 @@ public class RendaMapper {
       return new RendaResponseDTO(
          renda.getIdRenda(),
          renda.getIdUser(),
+         renda.getNome(),
          renda.getDescricao(),
          renda.getValorLiquido(),
          renda.getMesReferencia(),

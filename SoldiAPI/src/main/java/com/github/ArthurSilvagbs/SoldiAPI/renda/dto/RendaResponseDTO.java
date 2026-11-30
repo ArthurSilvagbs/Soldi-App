@@ -8,6 +8,7 @@ import java.util.UUID;
 public record RendaResponseDTO(
    UUID idRenda,
    UUID idUser,
+   String nome,
    String descricao,
    BigDecimal valorLiquido,
    LocalDate mesReferencia,
