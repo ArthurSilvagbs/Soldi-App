@@ -1,7 +1,9 @@
 package com.github.ArthurSilvagbs.SoldiAPI.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,17 +11,22 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
+   private static final String ESQUEMA_JWT = "bearerAuth";
+
    @Bean
-   public OpenAPI soldiOpenApi() {
+   public OpenAPI openApi() {
+      SecurityScheme jwt = new SecurityScheme()
+         .type(SecurityScheme.Type.HTTP)
+         .scheme("bearer")
+         .bearerFormat("JWT")
+         .description("Cole o token retornado por POST /auth/login.");
+
       return new OpenAPI()
          .info(new Info()
             .title("Soldi API")
-            .version("1.0.0")
-            .description("API para registro e controle de gastos e renda. Para testar rotas protegidas, faça login em /auth/login e informe o JWT em Authorize."))
-         .schemaRequirement("bearerAuth", new SecurityScheme()
-            .type(SecurityScheme.Type.HTTP)
-            .scheme("bearer")
-            .bearerFormat("JWT")
-            .description("Token retornado pelo login, sem o prefixo Bearer."));
+            .version("v1")
+            .description("API de gestão financeira pessoal."))
+         .components(new Components().addSecuritySchemes(ESQUEMA_JWT, jwt))
+         .addSecurityItem(new SecurityRequirement().addList(ESQUEMA_JWT));
    }
 }
