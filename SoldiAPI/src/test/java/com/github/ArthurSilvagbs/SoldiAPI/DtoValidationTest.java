@@ -4,12 +4,18 @@ import com.github.ArthurSilvagbs.SoldiAPI.auth.dto.LoginRequestDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.auth.dto.RegisterRequestDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.categoria.dtos.CategoriaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.categoria.dtos.CategoriaUpdateDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoCreateDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoUpdateDTO;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +54,124 @@ class DtoValidationTest {
    void categoriaUpdate_limiteDe255Caracteres() {
       assertThat(validator.validate(new CategoriaUpdateDTO(repetir(255)))).isEmpty();
       assertThat(validator.validate(new CategoriaUpdateDTO(repetir(256)))).isNotEmpty();
+   }
+
+   // ---------- Gasto ----------
+
+   private GastoCreateDTO gastoCreate(UUID idCategoria, String descricao, BigDecimal valor, LocalDate data) {
+      return new GastoCreateDTO(idCategoria, descricao, valor, data);
+   }
+
+   private GastoUpdateDTO gastoUpdate(UUID idCategoria, String descricao, BigDecimal valor, LocalDate data) {
+      return new GastoUpdateDTO(idCategoria, descricao, valor, data);
+   }
+
+   @Test
+   void gastoCreate_dadosValidos_deveSerValido() {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", new BigDecimal("150.50"), LocalDate.now())))
+         .isEmpty();
+   }
+
+   @Test
+   void gastoCreate_categoriaObrigatoria() {
+      assertThat(validator.validate(gastoCreate(null, "Mercado", new BigDecimal("150.50"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @ParameterizedTest
+   @NullAndEmptySource
+   @ValueSource(strings = {" ", "   "})
+   void gastoCreate_descricaoVazioOuEmBranco_deveSerInvalido(String descricao) {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), descricao, new BigDecimal("150.50"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoCreate_descricao_limiteDe255Caracteres() {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), repetir(255), new BigDecimal("150.50"), LocalDate.now())))
+         .isEmpty();
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), repetir(256), new BigDecimal("150.50"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoCreate_valorObrigatorio() {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", null, LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoCreate_valorDeveSerPositivo() {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", BigDecimal.ZERO, LocalDate.now())))
+         .isNotEmpty();
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", new BigDecimal("-10.00"), LocalDate.now())))
+         .isNotEmpty();
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", new BigDecimal("10.00"), LocalDate.now())))
+         .isEmpty();
+   }
+
+   @Test
+   void gastoCreate_valor_limiteDeDuasCasasDecimais() {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", new BigDecimal("150.55"), LocalDate.now())))
+         .isEmpty();
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", new BigDecimal("150.555"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoCreate_dataObrigatoria() {
+      assertThat(validator.validate(gastoCreate(UUID.randomUUID(), "Mercado", new BigDecimal("150.50"), null)))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoUpdate_dadosValidos_deveSerValido() {
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), "Mercado", new BigDecimal("150.50"), LocalDate.now())))
+         .isEmpty();
+   }
+
+   @Test
+   void gastoUpdate_categoriaObrigatoria() {
+      assertThat(validator.validate(gastoUpdate(null, "Mercado", new BigDecimal("150.50"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @ParameterizedTest
+   @NullAndEmptySource
+   @ValueSource(strings = {" ", "   "})
+   void gastoUpdate_descricaoVazioOuEmBranco_deveSerInvalido(String descricao) {
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), descricao, new BigDecimal("150.50"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoUpdate_descricao_limiteDe255Caracteres() {
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), repetir(255), new BigDecimal("150.50"), LocalDate.now())))
+         .isEmpty();
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), repetir(256), new BigDecimal("150.50"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoUpdate_valorDeveSerPositivo() {
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), "Mercado", BigDecimal.ZERO, LocalDate.now())))
+         .isNotEmpty();
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), "Mercado", new BigDecimal("10.00"), LocalDate.now())))
+         .isEmpty();
+   }
+
+   @Test
+   void gastoUpdate_valor_limiteDeDuasCasasDecimais() {
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), "Mercado", new BigDecimal("150.55"), LocalDate.now())))
+         .isEmpty();
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), "Mercado", new BigDecimal("150.555"), LocalDate.now())))
+         .isNotEmpty();
+   }
+
+   @Test
+   void gastoUpdate_dataObrigatoria() {
+      assertThat(validator.validate(gastoUpdate(UUID.randomUUID(), "Mercado", new BigDecimal("150.50"), null)))
+         .isNotEmpty();
    }
 
    // ---------- Register ----------
