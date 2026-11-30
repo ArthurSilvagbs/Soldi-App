@@ -94,6 +94,10 @@ public class GastoService {
          throw new ValorInvalidoException("Valor entregue é menor que 0 (zero).");
       }
 
+      if (!categoriaService.verificarSeCategoriaExiste(dto.idCategoria(), userData)) {
+         throw new EntidadeNaoEncontradaException("Categoria não existente.");
+      }
+
       gasto.setIdCategoria(dto.idCategoria());
       gasto.setDescricao(dto.descricao());
       gasto.setValor(dto.valor());

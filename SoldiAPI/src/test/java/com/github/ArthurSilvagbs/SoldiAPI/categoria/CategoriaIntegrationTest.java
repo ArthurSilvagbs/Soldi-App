@@ -189,6 +189,23 @@ class CategoriaIntegrationTest extends IntegrationTestBase {
    }
 
    @Test
+   void excluir_categoriaComGastos_deveRetornar409() throws Exception {
+      String auth = autenticar("arthur@email.com");
+      String idCategoria = criar(auth, "Mercado");
+
+      mvc.perform(post("/gasto")
+            .header("Authorization", auth)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+               {"idCategoria":"%s","descricao":"Compra","valor":150.00,"data":"2026-01-10"}
+               """.formatted(idCategoria)))
+         .andExpect(status().isCreated());
+
+      mvc.perform(delete("/categoria/" + idCategoria).header("Authorization", auth))
+         .andExpect(status().isConflict());
+   }
+
+   @Test
    void criar_mesmoNomeEmUsuariosDiferentes_devePermitirNosDois() throws Exception {
       String authA = autenticar("a@email.com");
       String authB = autenticar("b@email.com");
