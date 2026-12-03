@@ -5,6 +5,8 @@ import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaExcept
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.ValorInvalidoException;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoResponseDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorCategoriaDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoUpdateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -70,6 +74,21 @@ public class GastoService {
       Page<Gasto> listaPaginada = repository.findByIdUser(userData.idUsuario(), pg);
 
       return listaPaginada.map(mapper::mapearParaResponse);
+   }
+
+   @Transactional(readOnly = true)
+   public BigDecimal somaGastoMesAtual(LocalDate inicio, LocalDate fim, UUID idUser) {
+      return repository.sumGastoDoMesAtualByIdUser(inicio, fim, idUser);
+   }
+
+   @Transactional(readOnly = true)
+   public List<GastoTotalPorCategoriaDTO> totalPorCategoriaNoPeriodo(LocalDate inicio, LocalDate fim, UUID idUser) {
+      return repository.totalPorCategoriaNoPeriodo(inicio, fim, idUser);
+   }
+
+   @Transactional(readOnly = true)
+   public List<GastoTotalPorMesDTO> totalPorMesNoPeriodo(LocalDate inicio, LocalDate fim, UUID idUser) {
+      return repository.totalPorMesNoPeriodo(inicio, fim, idUser);
    }
 
    @Transactional

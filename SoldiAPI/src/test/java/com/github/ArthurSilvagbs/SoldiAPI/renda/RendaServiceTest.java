@@ -3,6 +3,7 @@ package com.github.ArthurSilvagbs.SoldiAPI.renda;
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaUpdateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
@@ -116,6 +117,68 @@ class RendaServiceTest {
 
       assertThat(response.getContent()).extracting(RendaResponseDTO::nome)
          .containsExactly("Salario", "Freela");
+   }
+
+   // ---------- somaRendaMesAtual ----------
+
+   @Test
+   void somaRendaMesAtual_deveRetornarTotalDoRepositoryParaOPeriodoEUsuario() {
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.sumRendaMesAtualByIdUser(inicio, fim, idUser)).thenReturn(new BigDecimal("4200.00"));
+
+      BigDecimal total = service.somaRendaMesAtual(inicio, fim, idUser);
+
+      assertThat(total).isEqualByComparingTo("4200.00");
+      verify(repository).sumRendaMesAtualByIdUser(inicio, fim, idUser);
+   }
+
+   @Test
+   void somaRendaMesAtual_semRendaNoPeriodo_repassaZeroDoRepository() {
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.sumRendaMesAtualByIdUser(inicio, fim, idUser)).thenReturn(BigDecimal.ZERO);
+
+      assertThat(service.somaRendaMesAtual(inicio, fim, idUser)).isEqualByComparingTo(BigDecimal.ZERO);
+   }
+
+   @Test
+   void somaRendaMesAtual_deveConsultarSomenteOUsuarioInformado() {
+      UUID outroUsuario = UUID.randomUUID();
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.sumRendaMesAtualByIdUser(inicio, fim, outroUsuario)).thenReturn(new BigDecimal("10.00"));
+
+      service.somaRendaMesAtual(inicio, fim, outroUsuario);
+
+      verify(repository).sumRendaMesAtualByIdUser(inicio, fim, outroUsuario);
+      verify(repository, never()).sumRendaMesAtualByIdUser(inicio, fim, idUser);
+   }
+
+   // ---------- totalPorMesNoPeriodo ----------
+
+   @Test
+   void totalPorMesNoPeriodo_deveRepassarListaDoRepositoryParaOPeriodoEUsuario() {
+      LocalDate inicio = LocalDate.of(2026, 1, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      List<RendaTotalPorMesDTO> esperado = List.of(
+         new RendaTotalPorMesDTO(1, new BigDecimal("3500.25")),
+         new RendaTotalPorMesDTO(12, new BigDecimal("4000.00")));
+      when(repository.totalPorMesNoPeriodo(inicio, fim, idUser)).thenReturn(esperado);
+
+      List<RendaTotalPorMesDTO> totais = service.totalPorMesNoPeriodo(inicio, fim, idUser);
+
+      assertThat(totais).isEqualTo(esperado);
+      verify(repository).totalPorMesNoPeriodo(inicio, fim, idUser);
+   }
+
+   @Test
+   void totalPorMesNoPeriodo_semRendas_deveRetornarListaVazia() {
+      LocalDate inicio = LocalDate.of(2026, 1, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.totalPorMesNoPeriodo(inicio, fim, idUser)).thenReturn(List.of());
+
+      assertThat(service.totalPorMesNoPeriodo(inicio, fim, idUser)).isEmpty();
    }
 
    // ---------- editarRenda ----------
