@@ -5,6 +5,8 @@ import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaExcept
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.ValorInvalidoException;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoResponseDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorCategoriaDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoUpdateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
@@ -178,6 +180,97 @@ class GastoServiceTest {
 
       assertThat(response.getContent()).extracting(GastoResponseDTO::descricao)
          .containsExactly("Mercado", "Lazer");
+   }
+
+   // ---------- totalPorCategoriaNoPeriodo ----------
+
+   @Test
+   void totalPorCategoriaNoPeriodo_deveRepassarListaDoRepositoryParaOPeriodoEUsuario() {
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      List<GastoTotalPorCategoriaDTO> esperado = List.of(
+         new GastoTotalPorCategoriaDTO(UUID.randomUUID(), "Lazer", new BigDecimal("200.00")),
+         new GastoTotalPorCategoriaDTO(UUID.randomUUID(), "Mercado", new BigDecimal("150.50")));
+      when(repository.totalPorCategoriaNoPeriodo(inicio, fim, idUser)).thenReturn(esperado);
+
+      List<GastoTotalPorCategoriaDTO> totais = service.totalPorCategoriaNoPeriodo(inicio, fim, idUser);
+
+      assertThat(totais).isEqualTo(esperado);
+      verify(repository).totalPorCategoriaNoPeriodo(inicio, fim, idUser);
+   }
+
+   @Test
+   void totalPorCategoriaNoPeriodo_semGastos_deveRetornarListaVazia() {
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.totalPorCategoriaNoPeriodo(inicio, fim, idUser)).thenReturn(List.of());
+
+      assertThat(service.totalPorCategoriaNoPeriodo(inicio, fim, idUser)).isEmpty();
+   }
+
+   // ---------- totalPorMesNoPeriodo ----------
+
+   @Test
+   void totalPorMesNoPeriodo_deveRepassarListaDoRepositoryParaOPeriodoEUsuario() {
+      LocalDate inicio = LocalDate.of(2026, 1, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      List<GastoTotalPorMesDTO> esperado = List.of(
+         new GastoTotalPorMesDTO(1, new BigDecimal("150.50")),
+         new GastoTotalPorMesDTO(12, new BigDecimal("200.00")));
+      when(repository.totalPorMesNoPeriodo(inicio, fim, idUser)).thenReturn(esperado);
+
+      List<GastoTotalPorMesDTO> totais = service.totalPorMesNoPeriodo(inicio, fim, idUser);
+
+      assertThat(totais).isEqualTo(esperado);
+      verify(repository).totalPorMesNoPeriodo(inicio, fim, idUser);
+   }
+
+   @Test
+   void totalPorMesNoPeriodo_semGastos_deveRetornarListaVazia() {
+      LocalDate inicio = LocalDate.of(2026, 1, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.totalPorMesNoPeriodo(inicio, fim, idUser)).thenReturn(List.of());
+
+      assertThat(service.totalPorMesNoPeriodo(inicio, fim, idUser)).isEmpty();
+   }
+
+   // ---------- somaGastoMesAtual ----------
+
+   @Test
+   void somaGastoMesAtual_deveRetornarTotalDoRepositoryParaOPeriodoEUsuario() {
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.sumGastoDoMesAtualByIdUser(inicio, fim, idUser)).thenReturn(new BigDecimal("230.00"));
+
+      BigDecimal total = service.somaGastoMesAtual(inicio, fim, idUser);
+
+      assertThat(total).isEqualByComparingTo("230.00");
+      verify(repository).sumGastoDoMesAtualByIdUser(inicio, fim, idUser);
+   }
+
+   @Test
+   void somaGastoMesAtual_semGastosNoPeriodo_repassaZeroDoRepository() {
+      // A query usa COALESCE, então o repository devolve zero (não null) quando não há linhas.
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.sumGastoDoMesAtualByIdUser(inicio, fim, idUser)).thenReturn(BigDecimal.ZERO);
+
+      BigDecimal total = service.somaGastoMesAtual(inicio, fim, idUser);
+
+      assertThat(total).isEqualByComparingTo(BigDecimal.ZERO);
+   }
+
+   @Test
+   void somaGastoMesAtual_deveConsultarSomenteOUsuarioInformado() {
+      UUID outroUser = UUID.randomUUID();
+      LocalDate inicio = LocalDate.of(2026, 12, 1);
+      LocalDate fim = LocalDate.of(2027, 1, 1);
+      when(repository.sumGastoDoMesAtualByIdUser(inicio, fim, outroUser)).thenReturn(new BigDecimal("10.00"));
+
+      BigDecimal total = service.somaGastoMesAtual(inicio, fim, outroUser);
+
+      assertThat(total).isEqualByComparingTo("10.00");
+      verify(repository, never()).sumGastoDoMesAtualByIdUser(inicio, fim, idUser);
    }
 
    // ---------- buscarTodosOsGastosPorCategoria ----------

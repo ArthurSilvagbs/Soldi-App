@@ -3,6 +3,7 @@ package com.github.ArthurSilvagbs.SoldiAPI.renda;
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaUpdateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -54,6 +57,16 @@ public class RendaService {
       Page<Renda> listaPaginada = repository.findByIdUser(userData.idUsuario(), pg);
 
       return listaPaginada.map(mapper::mapearParaResponse);
+   }
+
+   @Transactional(readOnly = true)
+   public BigDecimal somaRendaMesAtual(LocalDate inicio, LocalDate fim, UUID idUser) {
+      return repository.sumRendaMesAtualByIdUser(inicio, fim, idUser);
+   }
+
+   @Transactional(readOnly = true)
+   public List<RendaTotalPorMesDTO> totalPorMesNoPeriodo(LocalDate inicio, LocalDate fim, UUID idUser) {
+      return repository.totalPorMesNoPeriodo(inicio, fim, idUser);
    }
 
    @Transactional

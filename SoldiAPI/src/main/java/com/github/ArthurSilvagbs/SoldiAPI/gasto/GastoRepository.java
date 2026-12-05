@@ -1,5 +1,7 @@
 package com.github.ArthurSilvagbs.SoldiAPI.gasto;
 
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorCategoriaDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorMesDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -49,4 +51,33 @@ public interface GastoRepository extends JpaRepository<Gasto, UUID> {
 
    @Query("SELECT COUNT(g) > 0 FROM Gasto g WHERE g.idCategoria = :idCategoria AND g.idUser = :idUser")
    boolean existsByIdCategoriaAndIdUser(@Param("idCategoria") UUID idCategoria, @Param("idUser") UUID idUser);
+
+   @Query("SELECT COALESCE(SUM(g.valor), 0) AS total FROM Gasto g WHERE g.data >= :inicio AND g.data < :fim AND g.idUser = :idUser")
+   BigDecimal sumGastoDoMesAtualByIdUser(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim, @Param("idUser") UUID idUser);
+
+   @Query("""
+      SELECT c.idCategoria, c.nome, SUM(g.valor)
+      FROM Gasto g
+      JOIN Categoria c ON c.idCategoria = g.idCategoria
+      WHERE g.idUser = :idUser AND g.data >= :inicio AND g.data < :fim
+      GROUP BY c.idCategoria, c.nome
+      ORDER BY SUM(g.valor) DESC
+      """)
+   List<GastoTotalPorCategoriaDTO> totalPorCategoriaNoPeriodo(
+      @Param("inicio") LocalDate inicio,
+      @Param("fim") LocalDate fim,
+      @Param("idUser") UUID idUser
+   );
+
+   @Query("""
+      SELECT EXTRACT(MONTH FROM g.data), SUM(g.valor)
+      FROM Gasto g
+      WHERE g.idUser = :idUser AND g.data >= :inicio AND g.data < :fim
+      GROUP BY EXTRACT(MONTH FROM g.data)
+      """)
+   List<GastoTotalPorMesDTO> totalPorMesNoPeriodo(
+      @Param("inicio") LocalDate inicio,
+      @Param("fim") LocalDate fim,
+      @Param("idUser") UUID idUser
+   );
 }
