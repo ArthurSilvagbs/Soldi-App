@@ -117,6 +117,14 @@ public class GlobalHandlerException {
       return resposta(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.", request);
    }
 
+   @ExceptionHandler(RefreshTokenInvalidoException.class)
+   public ResponseEntity<ErrorResponse> handlerRefreshTokenInvalido(
+      RefreshTokenInvalidoException e,
+      HttpServletRequest request
+   ) {
+      return resposta(HttpStatus.UNAUTHORIZED, e.getMessage(), request);
+   }
+
    @ExceptionHandler(AuthenticationException.class)
    public ResponseEntity<ErrorResponse> handlerAutenticacao(
       AuthenticationException e,

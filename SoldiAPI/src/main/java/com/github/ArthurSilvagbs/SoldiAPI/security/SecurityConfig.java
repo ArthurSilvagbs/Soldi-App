@@ -2,7 +2,9 @@ package com.github.ArthurSilvagbs.SoldiAPI.security;
 
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.Customizer;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -37,16 +39,28 @@ public class SecurityConfig {
       return new ProviderManager(provider);
    }
 
+   /**
+    * O SecurityFilter é um @Component, então o Spring Boot também o registraria
+    * como filtro comum do servlet. Ele deve rodar só dentro da cadeia de segurança.
+    */
+   @Bean
+   public FilterRegistrationBean<SecurityFilter> desativarRegistroAutomatico(SecurityFilter filtro) {
+      FilterRegistrationBean<SecurityFilter> registro = new FilterRegistrationBean<>(filtro);
+      registro.setEnabled(false);
+      return registro;
+   }
+
    @Bean
    public SecurityFilterChain filterChain(HttpSecurity http) {
       return http
+         // Usa o CorsConfigurationSource do CorsConfig e responde o preflight antes da autenticação.
+         .cors(Customizer.withDefaults())
          .csrf(csrf -> csrf.disable())
          .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
          .authorizeHttpRequests(authorize -> authorize
             .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-            .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-            .requestMatchers(HttpMethod.POST, "/auth/**").permitAll()
-            .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+            .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
+            .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
             .anyRequest().authenticated()
          )
          .exceptionHandling(ex -> ex

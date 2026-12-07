@@ -5,6 +5,7 @@ import com.github.ArthurSilvagbs.SoldiAPI.auth.dto.LoginResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.TokenService;
 import com.github.ArthurSilvagbs.SoldiAPI.user.Role;
 import com.github.ArthurSilvagbs.SoldiAPI.user.User;
+import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -33,6 +34,12 @@ class AuthServiceTest {
    @Mock
    private TokenService tokenService;
 
+   @Mock
+   private RefreshTokenService refreshTokenService;
+
+   @Mock
+   private UserService userService;
+
    @InjectMocks
    private AuthService service;
 
@@ -43,6 +50,7 @@ class AuthServiceTest {
       when(authentication.getPrincipal()).thenReturn(user);
       when(authManager.authenticate(any())).thenReturn(authentication);
       when(tokenService.generateToken(user)).thenReturn("token-jwt");
+      when(refreshTokenService.criar(user.getIdUser())).thenReturn("token-refresh");
 
       LoginResponseDTO response = service.login(new LoginRequestDTO("  Arthur@Email.COM ", "senha12345"));
 
@@ -51,6 +59,7 @@ class AuthServiceTest {
       assertThat(captor.getValue()).isInstanceOf(UsernamePasswordAuthenticationToken.class);
       assertThat(captor.getValue().getPrincipal()).isEqualTo("arthur@email.com");
       assertThat(response.token()).isEqualTo("token-jwt");
+      assertThat(response.refreshToken()).isEqualTo("token-refresh");
    }
 
    @Test
