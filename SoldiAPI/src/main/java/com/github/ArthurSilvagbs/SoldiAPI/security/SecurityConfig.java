@@ -57,10 +57,26 @@ public class SecurityConfig {
       return registro;
    }
 
+   // Origens do front que o navegador libera. Os tokens não vão em cookie, então sem allowCredentials.
+   @Bean
+   public CorsConfigurationSource corsConfigurationSource(
+      @Value("${app.cors.allowed-origins:http://localhost:3000}") List<String> origensPermitidas
+   ) {
+      CorsConfiguration config = new CorsConfiguration();
+      config.setAllowedOrigins(origensPermitidas);
+      config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+      config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+      config.setMaxAge(Duration.ofHours(1));
+
+      UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+      source.registerCorsConfiguration("/**", config);
+      return source;
+   }
+
    @Bean
    public SecurityFilterChain filterChain(HttpSecurity http) {
       return http
-         // Usa o CorsConfigurationSource do CorsConfig e responde o preflight antes da autenticação.
+         // Usa o corsConfigurationSource acima e responde o preflight antes da autenticação.
          .cors(Customizer.withDefaults())
          .csrf(csrf -> csrf.disable())
          .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
