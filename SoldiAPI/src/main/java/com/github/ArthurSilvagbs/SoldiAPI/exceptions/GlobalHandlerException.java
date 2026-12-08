@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalHandlerException {
 
-   @ExceptionHandler({EmailJaExistenteException.class, EntidadeDuplicadaException.class})
+   @ExceptionHandler({EmailJaExistenteException.class, EntidadeDuplicadaException.class, CategoriaEmUsoException.class})
    public ResponseEntity<ErrorResponse> handlerDuplicado(
       RuntimeException e,
       HttpServletRequest request
@@ -101,12 +101,28 @@ public class GlobalHandlerException {
       return resposta(HttpStatus.BAD_REQUEST, "O parâmetro '" + e.getParameterName() + "' é obrigatório.", request);
    }
 
+   @ExceptionHandler(ValorInvalidoException.class)
+   public ResponseEntity<ErrorResponse> handlerValorInvalido(
+      ValorInvalidoException e,
+      HttpServletRequest request
+   ) {
+      return resposta(HttpStatus.BAD_REQUEST, e.getMessage(), request);
+   }
+
    @ExceptionHandler(BadCredentialsException.class)
    public ResponseEntity<ErrorResponse> handlerCredenciaisInvalidas(
       BadCredentialsException e,
       HttpServletRequest request
    ) {
       return resposta(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.", request);
+   }
+
+   @ExceptionHandler(RefreshTokenInvalidoException.class)
+   public ResponseEntity<ErrorResponse> handlerRefreshTokenInvalido(
+      RefreshTokenInvalidoException e,
+      HttpServletRequest request
+   ) {
+      return resposta(HttpStatus.UNAUTHORIZED, e.getMessage(), request);
    }
 
    @ExceptionHandler(AuthenticationException.class)
@@ -139,6 +155,14 @@ public class GlobalHandlerException {
       HttpServletRequest request
    ) {
       return resposta(HttpStatus.NOT_FOUND, "Rota não encontrada.", request);
+   }
+
+   @ExceptionHandler(EntidadeNaoEncontradaException.class)
+   public ResponseEntity<ErrorResponse> handlerEntidadeNaoEcontrada(
+      EntidadeNaoEncontradaException e,
+      HttpServletRequest request
+   ) {
+      return resposta(HttpStatus.NOT_FOUND, e.getMessage(), request);
    }
 
    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

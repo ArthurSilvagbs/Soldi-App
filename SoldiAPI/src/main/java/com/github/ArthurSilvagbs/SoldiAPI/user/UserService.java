@@ -3,10 +3,13 @@ package com.github.ArthurSilvagbs.SoldiAPI.user;
 import com.github.ArthurSilvagbs.SoldiAPI.auth.dto.RegisterRequestDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.auth.dto.RegisterResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EmailJaExistenteException;
+import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -21,7 +24,7 @@ public class UserService {
 
       String email = dto.email().trim().toLowerCase();
 
-      if (repository.existsByEmail(email)) {
+      if (verificarSeEmailJaCadastrado(email)) {
          throw new EmailJaExistenteException("O email informado já existe no cadastro do sistema.");
       }
 
@@ -33,5 +36,21 @@ public class UserService {
       );
 
       return mapper.userParaRegisterResponse(repository.save(user));
+   }
+
+   @Transactional(readOnly = true)
+   public User buscarPorId(UUID idUser) {
+      return repository.findById(idUser)
+         .orElseThrow(() -> new EntidadeNaoEncontradaException("Usuário não encontrado."));
+   }
+
+   @Transactional
+   public boolean verificarSeIdUserJaCadastrado(UUID idUser) {
+      return repository.existsById(idUser);
+   }
+
+   @Transactional
+   private boolean verificarSeEmailJaCadastrado(String email) {
+      return repository.existsByEmail(email);
    }
 }

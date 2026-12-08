@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: SoldiAPI
   datasource:
@@ -10,6 +12,12 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: true
+app:
+  cors:
+    # Origens do front, separadas por vírgula.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  refresh-token:
+    validade: ${REFRESH_TOKEN_VALIDADE:7d}
 springdoc:
   swagger-ui:
     operations-sorter: method
