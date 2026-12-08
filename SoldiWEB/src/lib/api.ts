@@ -10,6 +10,12 @@ function limparTokens() {
     localStorage.removeItem("refreshToken");
 }
 
+/** Sessão acabou (token e refresh token expirados): limpa tudo e manda pro login. */
+function deslogar() {
+    limparTokens();
+    window.location.href = "/login";
+}
+
 //===== AUTH =====
 
 export async function login(email: string, senha: string) {
@@ -78,7 +84,7 @@ async function renovar() {
     const refreshToken = localStorage.getItem("refreshToken");
 
     if (!refreshToken) {
-        limparTokens();
+        deslogar();
         throw new Error("Sessão expirada, faça login novamente.");
     }
 
@@ -89,7 +95,7 @@ async function renovar() {
     });
 
     if (!response.ok) {
-        limparTokens();
+        deslogar();
         throw new Error("Sessão expirada, faça login novamente.");
     }
 
