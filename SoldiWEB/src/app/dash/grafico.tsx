@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { CARTAO } from "./cartoes";
-import { evolucaoMensal } from "./dados-exemplo";
 import { MESES, reais } from "./formatar";
+import type { EvolucaoMensal } from "./tipos";
 
 const ALTURA = 230;
 const MARGEM = { cima: 10, baixo: 26, esquerda: 52, direita: 12 };
@@ -12,10 +12,12 @@ const SERIES = [
   { chave: "despesas", nome: "Gastos", cor: "var(--gasto)" },
 ] as const;
 
-export function Grafico() {
+export function Grafico({ evolucaoMensal }: { evolucaoMensal: EvolucaoMensal[] }) {
   const [periodo, setPeriodo] = useState(6);
   const [emTabela, setEmTabela] = useState(false);
   const meses = evolucaoMensal.slice(-periodo);
+
+  if (meses.length === 0) return null;
 
   const botao = "rounded-full border border-(--linha) px-3 py-1 text-xs hover:bg-(--suave)";
 
@@ -52,7 +54,7 @@ export function Grafico() {
   );
 }
 
-function Linhas({ meses }: { meses: typeof evolucaoMensal }) {
+function Linhas({ meses }: { meses: EvolucaoMensal[] }) {
   const caixa = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(0);
   const [ativo, setAtivo] = useState<number | null>(null);
@@ -138,7 +140,7 @@ function Linhas({ meses }: { meses: typeof evolucaoMensal }) {
   );
 }
 
-function Valores({ meses }: { meses: typeof evolucaoMensal }) {
+function Valores({ meses }: { meses: EvolucaoMensal[] }) {
   return (
     <div className="mt-3 overflow-auto" style={{ height: ALTURA }}>
       <table className="w-full text-right text-[13px] tabular-nums">

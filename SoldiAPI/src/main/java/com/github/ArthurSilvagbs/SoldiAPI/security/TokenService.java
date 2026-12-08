@@ -15,7 +15,7 @@ import java.util.UUID;
 @Component
 public class TokenService {
 
-   private final Integer time = 180;
+   private final Integer time = 900;
 
    @Value("${JWT_SECRET}")
    String secret;

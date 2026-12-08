@@ -1,6 +1,6 @@
 import { Numero } from "./animacao";
-import { despesasPorCategoria, evolucaoMensal } from "./dados-exemplo";
 import { MESES, reais } from "./formatar";
+import type { DespesaPorCategoria, EvolucaoMensal } from "./tipos";
 
 export const CARTAO = "rounded-2xl bg-(--cartao) shadow-[0_6px_20px_-12px_rgb(15_23_42/0.25)]";
 
@@ -8,7 +8,7 @@ const porcento = (n: number) => `${n.toFixed(0)}%`;
 
 type Indicador = { rotulo: string; valor: number; formatar: (n: number) => string; variacao: string; subiu: boolean; bom: boolean };
 
-function montarIndicadores(): Indicador[] {
+function montarIndicadores(evolucaoMensal: EvolucaoMensal[]): Indicador[] {
   const [anterior, atual] = evolucaoMensal.slice(-2);
   const comparar = (rotulo: string, agora: number, antes: number, subirEhBom: boolean): Indicador => {
     const subiu = agora >= antes;
@@ -41,12 +41,14 @@ function montarIndicadores(): Indicador[] {
   ];
 }
 
-export function Indicadores() {
+export function Indicadores({ evolucaoMensal }: { evolucaoMensal: EvolucaoMensal[] }) {
+  if (evolucaoMensal.length < 2) return null;
+
   const mesAnterior = MESES[evolucaoMensal.length - 2];
 
   return (
     <dl className={`${CARTAO} surgir grid grid-cols-2 gap-y-5 py-5 lg:grid-cols-4 lg:divide-x lg:divide-(--linha)`}>
-      {montarIndicadores().map(({ rotulo, valor, formatar, variacao, subiu, bom }) => (
+      {montarIndicadores(evolucaoMensal).map(({ rotulo, valor, formatar, variacao, subiu, bom }) => (
         <div key={rotulo} className="px-6">
           <dt className="text-[13px] text-(--apagado)">{rotulo}</dt>
           <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -66,7 +68,7 @@ export function Indicadores() {
   );
 }
 
-export function Categorias() {
+export function Categorias({ despesasPorCategoria }: { despesasPorCategoria: DespesaPorCategoria[] }) {
   const total = despesasPorCategoria.reduce((soma, item) => soma + item.total, 0);
 
   return (
@@ -90,7 +92,7 @@ export function Categorias() {
             <div className="mt-2 h-1.5 rounded-full bg-(--suave)">
               <div
                 className="crescer h-full rounded-full bg-(--destaque)"
-                style={{ width: `${(valor / total) * 100}%`, animationDelay: `${250 + i * 90}ms` }}
+                style={{ width: `${total === 0 ? 0 : (valor / total) * 100}%`, animationDelay: `${250 + i * 90}ms` }}
               />
             </div>
           </li>

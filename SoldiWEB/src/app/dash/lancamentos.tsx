@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { CARTAO } from "./cartoes";
-import { categorias, gastos, rendas } from "./dados-exemplo";
 import { diaMes, reais } from "./formatar";
+import type { Categoria, Gasto, Renda } from "./tipos";
 
 const ABAS = ["Gastos", "Rendas"] as const;
 
-export function Lancamentos() {
+export function Lancamentos({ categorias, gastos, rendas }: { categorias: Categoria[]; gastos: Gasto[]; rendas: Renda[] }) {
   const [aba, setAba] = useState<(typeof ABAS)[number]>("Gastos");
 
   const nomeCategoria = (id: string) => categorias.find((c) => c.idCategoria === id)?.nome ?? "Sem categoria";
