@@ -5,7 +5,12 @@ const caminhos = {
   lua: "M21 13A9 9 0 1111 3a7 7 0 0010 10z",
   calendario: "M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM16 3v4M8 3v4M3 11h18",
   etiqueta: "M3 11V4a1 1 0 011-1h7l9 9-9 9-9-9z",
-  mais: "M12 5v14M5 12h14",
+  recibo: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  sair: "M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M15 8l4 4-4 4M19 12H9",
+  seta: "M6 9l6 6 6-6",
+  carteira: "M4 6h14a1 1 0 011 1v2M4 6a2 2 0 00-2 2v10a2 2 0 002 2h15a1 1 0 001-1v-9a1 1 0 00-1-1H4a2 2 0 01-2-2zM16 14.5h.01",
+  lapis: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
+  lixeira: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   fechar: "M6 6l12 12M18 6L6 18",
 };
 

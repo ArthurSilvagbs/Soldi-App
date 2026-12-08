@@ -1,122 +1,55 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Campo, Detalhe, mensagemDeErro } from "@/components/campo";
-import { Modal } from "@/components/modal";
-import { categoriaGetAll, categoriaPost } from "@/lib/api";
-import { CARTAO } from "../cartoes";
+import { useState } from "react";
+import { Campo } from "@/components/campo";
+import { FormModal } from "@/components/form-modal";
+import { PaginaCadastro } from "@/components/pagina-cadastro";
+import type { Coluna } from "@/components/tabela";
+import { categoriaDeleteById, categoriaGetAll, categoriaPost, categoriaPutById } from "@/lib/api";
 import type { Categoria } from "../tipos";
 
+const COLUNAS: Coluna<Categoria>[] = [{ titulo: "Nome", valor: (categoria) => categoria.nome }];
+
+/** A API não garante ordem: sem isso, a categoria editada pula de lugar. */
+async function listarCategorias() {
+  const lista: Categoria[] = await categoriaGetAll();
+  return lista.toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
 export default function CategoriasPage() {
-  const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erroLista, setErroLista] = useState("");
-  const [formAberto, setFormAberto] = useState(false);
-
-  useEffect(() => {
-    buscarCategorias();
-  }, []);
-
-  async function buscarCategorias() {
-    try {
-      setCategorias(await categoriaGetAll());
-    } catch (falha) {
-      setErroLista(mensagemDeErro(falha));
-    } finally {
-      setCarregando(false);
-    }
-  }
-
   return (
-    <>
-      <header className="surgir flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Categorias</h1>
-          <p className="mt-2 text-[15px] text-(--apagado)">Organize seus gastos por categoria.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setFormAberto(true)}
-          className="rounded-xl bg-(--destaque) px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
-        >
-          Nova categoria
-        </button>
-      </header>
-
-      <section className={`${CARTAO} surgir mt-6 p-5`} aria-labelledby="titulo-lista-categorias">
-        <h2 id="titulo-lista-categorias" className="font-semibold">
-          Suas categorias
-        </h2>
-
-        {carregando ? (
-          <p className="mt-4 text-[13px] text-(--apagado)">Carregando...</p>
-        ) : erroLista ? (
-          <p role="alert" className="mt-4 text-[13px] text-(--ruim)">
-            {erroLista}
-          </p>
-        ) : categorias.length === 0 ? (
-          <p className="mt-4 text-[13px] text-(--apagado)">Nenhuma categoria cadastrada ainda.</p>
-        ) : (
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {categorias.map((categoria) => (
-              <li key={categoria.idCategoria}>
-                <Detalhe rotulo="Nome" valor={categoria.nome} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {formAberto && <NovaCategoria aoCriar={buscarCategorias} aoFechar={() => setFormAberto(false)} />}
-    </>
+    <PaginaCadastro<Categoria>
+      titulo="Categorias"
+      descricao="Organize seus gastos por categoria."
+      tituloLista="Suas categorias"
+      textoNovo="Nova categoria"
+      textoVazio="Nenhuma categoria cadastrada ainda."
+      tituloExclusao="Excluir categoria"
+      colunas={COLUNAS}
+      listar={listarCategorias}
+      excluir={(categoria) => categoriaDeleteById(categoria.idCategoria)}
+      chave={(categoria) => categoria.idCategoria}
+      nomeDe={(categoria) => categoria.nome}
+      formulario={(props) => <FormCategoria {...props} />}
+    />
   );
 }
 
-function NovaCategoria({ aoCriar, aoFechar }: { aoCriar: () => void; aoFechar: () => void }) {
-  const [nome, setNome] = useState("");
-  const [erro, setErro] = useState("");
-  const [enviando, setEnviando] = useState(false);
+type PropsForm = { item?: Categoria; aoConcluir: () => void; aoFechar: () => void };
 
-  async function criarCategoria(evento: FormEvent) {
-    evento.preventDefault();
-    setErro("");
-    setEnviando(true);
-    try {
-      await categoriaPost(nome);
-      aoCriar();
-      aoFechar();
-    } catch (falha) {
-      setErro(mensagemDeErro(falha));
-      setEnviando(false);
-    }
-  }
+function FormCategoria({ item, aoConcluir, aoFechar }: PropsForm) {
+  const [nome, setNome] = useState(item?.nome ?? "");
 
   return (
-    <Modal titulo="Cadastrar categoria" aoFechar={aoFechar}>
-      <form onSubmit={criarCategoria} className="space-y-4">
-        <Campo rotulo="Nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
-        {erro && (
-          <p role="alert" className="text-[13px] text-(--ruim)">
-            {erro}
-          </p>
-        )}
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={aoFechar}
-            className="rounded-xl bg-(--suave) px-4 py-2.5 text-sm font-semibold hover:brightness-95"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={enviando}
-            className="rounded-xl bg-(--destaque) px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
-          >
-            {enviando ? "Aguarde..." : "Cadastrar"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <FormModal
+      titulo={item ? "Editar categoria" : "Cadastrar categoria"}
+      subtitulo={item ? "Altere o nome da categoria." : "Dê um nome para agrupar seus gastos."}
+      acao={item ? "Salvar" : "Cadastrar"}
+      enviar={() => (item ? categoriaPutById(item.idCategoria, nome) : categoriaPost(nome))}
+      aoConcluir={aoConcluir}
+      aoFechar={aoFechar}
+    >
+      <Campo rotulo="Nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
+    </FormModal>
   );
 }

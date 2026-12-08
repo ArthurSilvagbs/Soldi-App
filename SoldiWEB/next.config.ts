@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  // O selo do Next (só em desenvolvimento) cobria os botões de tema na barra lateral.
-  devIndicators: { position: "bottom-right" },
+  // O selo do Next (só em desenvolvimento) cobria o menu do celular e os botões de tema.
+  devIndicators: false,
   // A raiz não tem página própria: quem chega nela vai para o login.
   async redirects() {
     return [{ source: "/", destination: "/login", permanent: false }];

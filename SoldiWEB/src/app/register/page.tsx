@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Campo, Enviar, mensagemDeErro, TelaAcesso } from "@/components/acesso";
+import { TelaAcesso } from "@/components/acesso";
+import { Campo, Enviar, mensagemDeErro } from "@/components/campo";
 import { register } from "@/lib/api";
 
 export default function RegisterPage() {

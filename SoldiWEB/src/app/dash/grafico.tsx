@@ -1,148 +1,134 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useState } from "react";
 import { CARTAO } from "./cartoes";
-import { MESES, reais } from "./formatar";
+import { MESES, MESES_POR_EXTENSO, reais } from "./formatar";
 import type { EvolucaoMensal } from "./tipos";
 
-const ALTURA = 230;
-const MARGEM = { cima: 10, baixo: 26, esquerda: 52, direita: 12 };
 const SERIES = [
   { chave: "receitas", nome: "Renda", cor: "var(--renda)" },
   { chave: "despesas", nome: "Gastos", cor: "var(--gasto)" },
 ] as const;
 
-export function Grafico({ evolucaoMensal }: { evolucaoMensal: EvolucaoMensal[] }) {
-  const [periodo, setPeriodo] = useState(6);
+const compacto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Arredonda o topo do eixo para um número "redondo" (1, 2, 3, 4, 5, 6, 8 ou 10 vezes a potência de 10). */
+function topoDoEixo(maior: number) {
+  const base = 10 ** Math.floor(Math.log10(maior));
+  return [1, 2, 3, 4, 5, 6, 8, 10].find((passo) => passo * base >= maior)! * base;
+}
+
+export function Evolucao({ meses, ano }: { meses: EvolucaoMensal[]; ano: number }) {
   const [emTabela, setEmTabela] = useState(false);
-  const meses = evolucaoMensal.slice(-periodo);
-
-  if (meses.length === 0) return null;
-
-  const botao = "rounded-full border border-(--linha) px-3 py-1 text-xs hover:bg-(--suave)";
+  const maior = Math.max(0, ...meses.flatMap((m) => [m.receitas, m.despesas]));
+  const saldoDoAno = meses.reduce((soma, m) => soma + m.saldo, 0);
 
   return (
-    <section className={`${CARTAO} surgir p-5`} style={{ animationDelay: "80ms" }} aria-labelledby="titulo-evolucao">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="titulo-evolucao" className="font-semibold">
-          Evolução
-        </h2>
-        <div className="flex gap-2">
-          <button type="button" className={botao} onClick={() => setEmTabela(!emTabela)}>
+    <section className={`${CARTAO} surgir flex flex-col rounded-3xl p-6`} style={{ animationDelay: "160ms" }} aria-labelledby="titulo-evolucao">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="titulo-evolucao" className="font-semibold">
+            Evolução em {ano}
+          </h2>
+          <p className="mt-1 text-[13px] text-(--apagado)">
+            Saldo acumulado: <span className="font-semibold text-(--texto)">{reais(saldoDoAno)}</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-4 text-[13px]">
+          {SERIES.map(({ chave, nome, cor }) => (
+            <span key={chave} className="flex items-center gap-2">
+              <span className="size-2.5 rounded-full" style={{ background: cor }} />
+              {nome}
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={() => setEmTabela(!emTabela)}
+            className="rounded-full border border-(--linha) px-3 py-1 text-xs hover:bg-(--suave)"
+          >
             {emTabela ? "Ver gráfico" : "Ver tabela"}
-          </button>
-          <button type="button" className={botao} onClick={() => setPeriodo(periodo === 6 ? 12 : 6)}>
-            {periodo === 6 ? "Ver 12 meses" : "Ver 6 meses"}
           </button>
         </div>
       </div>
 
-      <div className="mt-3 flex gap-5 text-[13px]">
-        {SERIES.map(({ chave, nome, cor }) => (
-          <span key={chave} className="flex items-center gap-2">
-            <span className="size-2.5 rounded-full" style={{ background: cor }} />
-            {nome}
-          </span>
-        ))}
-      </div>
-
-      {/* A key muda junto com a visão, então o conteúdo entra de novo, animado. */}
-      <div key={`${periodo}-${emTabela}`} className="aparecer">
-        {emTabela ? <Valores meses={meses} /> : <Linhas meses={meses} />}
-      </div>
+      {maior === 0 ? (
+        <p className="grid min-h-64 flex-1 place-items-center text-[13px] text-(--apagado)">Nada lançado em {ano}.</p>
+      ) : emTabela ? (
+        <Valores meses={meses} />
+      ) : (
+        <Colunas meses={meses} topo={topoDoEixo(maior)} />
+      )}
     </section>
   );
 }
 
-function Linhas({ meses }: { meses: EvolucaoMensal[] }) {
-  const caixa = useRef<HTMLDivElement>(null);
-  const [largura, setLargura] = useState(0);
+function Colunas({ meses, topo }: { meses: EvolucaoMensal[]; topo: number }) {
   const [ativo, setAtivo] = useState<number | null>(null);
-
-  useEffect(() => {
-    const observador = new ResizeObserver(([entrada]) => setLargura(entrada.contentRect.width));
-    observador.observe(caixa.current!);
-    return () => observador.disconnect();
-  }, []);
-
-  const maior = Math.max(...meses.flatMap((m) => [m.receitas, m.despesas]));
-  const teto = Math.ceil(maior / 2000) * 2000;
-  const util = Math.max(largura - MARGEM.esquerda - MARGEM.direita, 0);
-  const x = (i: number) => MARGEM.esquerda + (util * i) / (meses.length - 1);
-  const y = (valor: number) => MARGEM.cima + (ALTURA - MARGEM.cima - MARGEM.baixo) * (1 - valor / teto);
-
-  const apontar = (evento: PointerEvent<SVGSVGElement>) => {
-    const posicao = evento.clientX - evento.currentTarget.getBoundingClientRect().left;
-    const indice = Math.round(((posicao - MARGEM.esquerda) / util) * (meses.length - 1));
-    setAtivo(Math.min(Math.max(indice, 0), meses.length - 1));
-  };
-
-  // O índice pode sobrar de quando o período era maior.
-  const indice = ativo !== null && ativo < meses.length ? ativo : null;
-  const marcado = indice ?? meses.length - 1;
+  const mes = ativo === null ? null : meses[ativo];
 
   return (
-    <div ref={caixa} className="relative mt-3" style={{ height: ALTURA }}>
-      {largura > 0 && (
-        <svg
-          width={largura}
-          height={ALTURA}
-          role="img"
-          aria-label="Renda e gastos por mês"
-          onPointerMove={apontar}
-          onPointerLeave={() => setAtivo(null)}
-        >
-          {[0, 0.25, 0.5, 0.75, 1].map((parte) => (
-            <g key={parte}>
-              <line x1={MARGEM.esquerda} x2={largura - MARGEM.direita} y1={y(teto * parte)} y2={y(teto * parte)} stroke="var(--linha)" />
-              <text x={MARGEM.esquerda - 10} y={y(teto * parte) + 4} textAnchor="end" fontSize="11" fill="var(--apagado)">
-                {((teto * parte) / 1000).toLocaleString("pt-BR")}k
-              </text>
-            </g>
-          ))}
+    <div className="aparecer mt-6 flex min-h-64 flex-1 gap-3">
+      <div aria-hidden="true" className="flex flex-col justify-between pb-6 text-right text-[11px] text-(--apagado)">
+        {[1, 0.75, 0.5, 0.25, 0].map((parte) => (
+          <span key={parte} className="h-0 -translate-y-2 leading-4">
+            {compacto.format(topo * parte)}
+          </span>
+        ))}
+      </div>
+      <div className="relative flex flex-1 flex-col">
+        <div className="relative flex flex-1 items-stretch" onPointerLeave={() => setAtivo(null)}>
+          <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-between">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="border-t border-(--linha)" />
+            ))}
+          </div>
           {meses.map((m, i) => (
-            <text key={m.mes} x={x(i)} y={ALTURA - 6} textAnchor={i === meses.length - 1 ? "end" : "middle"} fontSize="11" fill="var(--apagado)">
-              {MESES[m.mes - 1]}
-            </text>
+            <button
+              key={m.mes}
+              type="button"
+              aria-label={`${MESES_POR_EXTENSO[m.mes - 1]}: renda ${reais(m.receitas)}, gastos ${reais(m.despesas)}`}
+              onPointerEnter={() => setAtivo(i)}
+              onFocus={() => setAtivo(i)}
+              onBlur={() => setAtivo(null)}
+              className={`relative flex flex-1 items-end justify-center gap-0.5 rounded-t-lg px-0.5 ${ativo === i ? "bg-(--suave)/70" : ""}`}
+            >
+              {SERIES.map(({ chave, cor }) => (
+                <span
+                  key={chave}
+                  className="subir w-full max-w-3.5 rounded-t-[4px]"
+                  style={{ height: `${(m[chave] / topo) * 100}%`, background: cor, animationDelay: `${200 + i * 35}ms` }}
+                />
+              ))}
+            </button>
           ))}
-          {indice !== null && (
-            <line x1={x(indice)} x2={x(indice)} y1={MARGEM.cima} y2={y(0)} stroke="var(--apagado)" strokeDasharray="3 3" />
-          )}
-          {SERIES.map(({ chave, cor }) => (
-            <g key={chave}>
-              <polyline
-                className="desenhar"
-                pathLength={1}
-                points={meses.map((m, i) => `${x(i)},${y(m[chave])}`).join(" ")}
-                fill="none"
-                stroke={cor}
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-              <circle className="aparecer" style={{ animationDelay: indice === null ? "1s" : "0s" }} cx={x(marcado)} cy={y(meses[marcado][chave])} r="4" fill={cor} stroke="var(--cartao)" strokeWidth="2" />
-            </g>
-          ))}
-        </svg>
-      )}
-
-      {indice !== null && (
-        <div
-          className="pointer-events-none absolute top-2 rounded-lg border border-(--linha) bg-(--cartao) px-3 py-2 text-xs whitespace-nowrap shadow-lg"
-          style={x(indice) > largura / 2 ? { right: largura - x(indice) + 10 } : { left: x(indice) + 10 }}
-        >
-          <p className="font-semibold">{MESES[meses[indice].mes - 1]}</p>
-          <p className="text-(--apagado)">Renda: {reais(meses[indice].receitas)}</p>
-          <p className="text-(--apagado)">Gastos: {reais(meses[indice].despesas)}</p>
-          <p>Saldo: {reais(meses[indice].saldo)}</p>
         </div>
-      )}
+        <div aria-hidden="true" className="flex h-6 items-end text-[11px] text-(--apagado)">
+          {meses.map((m) => (
+            <span key={m.mes} className="flex-1 text-center">
+              {MESES[m.mes - 1]}
+            </span>
+          ))}
+        </div>
+
+        {mes && ativo !== null && (
+          <div
+            className="pointer-events-none absolute top-0 z-10 rounded-xl border border-(--linha) bg-(--cartao) px-3 py-2 text-xs whitespace-nowrap shadow-lg"
+            style={ativo > 5 ? { right: `${((12 - ativo) / 12) * 100}%` } : { left: `${((ativo + 1) / 12) * 100}%` }}
+          >
+            <p className="font-semibold">{MESES_POR_EXTENSO[mes.mes - 1]}</p>
+            <p className="mt-1 text-(--apagado)">Renda: {reais(mes.receitas)}</p>
+            <p className="text-(--apagado)">Gastos: {reais(mes.despesas)}</p>
+            <p className="mt-1 font-semibold">Saldo: {reais(mes.saldo)}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 function Valores({ meses }: { meses: EvolucaoMensal[] }) {
   return (
-    <div className="mt-3 overflow-auto" style={{ height: ALTURA }}>
+    <div className="aparecer mt-4 overflow-x-auto">
       <table className="w-full text-right text-[13px] tabular-nums">
         <thead className="text-(--apagado)">
           <tr>
@@ -155,7 +141,7 @@ function Valores({ meses }: { meses: EvolucaoMensal[] }) {
         <tbody>
           {meses.map((m) => (
             <tr key={m.mes} className="border-t border-(--linha)">
-              <td className="py-1.5 text-left">{MESES[m.mes - 1]}</td>
+              <td className="py-1.5 text-left">{MESES_POR_EXTENSO[m.mes - 1]}</td>
               <td>{reais(m.receitas)}</td>
               <td>{reais(m.despesas)}</td>
               <td>{reais(m.saldo)}</td>

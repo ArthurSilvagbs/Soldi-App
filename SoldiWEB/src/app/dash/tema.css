@@ -14,6 +14,12 @@
   --gasto: #d97706;
   --bom: #15803d;
   --ruim: #c2261d;
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-outras: #9aa3b2;
   color-scheme: light;
 }
 
@@ -32,6 +38,12 @@
   --gasto: #c98500;
   --bom: #4ade80;
   --ruim: #f87171;
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-outras: #6b7385;
   color-scheme: dark;
 }
 
@@ -45,12 +57,12 @@
 
 .surgir { animation: surgir 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 .crescer { transform-origin: left; animation: crescer 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-.desenhar { stroke-dasharray: 1; animation: desenhar 1.2s cubic-bezier(0.45, 0, 0.2, 1) backwards; }
+.subir { transform-origin: bottom; animation: subir 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 .aparecer { animation: aparecer 0.5s ease backwards; }
 
 @keyframes surgir { from { opacity: 0; transform: translateY(12px); } }
 @keyframes crescer { from { transform: scaleX(0); } }
-@keyframes desenhar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes subir { from { transform: scaleY(0); } }
 @keyframes aparecer { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {

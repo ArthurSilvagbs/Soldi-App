@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import "@/app/dash/tema.css";
 
-export { Campo, Enviar, mensagemDeErro } from "./campo";
-
 /** Moldura das telas de entrada (login e cadastro), com a identidade do dash. */
 export function TelaAcesso({
   titulo,

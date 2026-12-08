@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Campo, Enviar, mensagemDeErro, TelaAcesso } from "@/components/acesso";
+import { TelaAcesso } from "@/components/acesso";
+import { Campo, Enviar, mensagemDeErro } from "@/components/campo";
 import { login } from "@/lib/api";
 
 export default function LoginPage() {
@@ -18,8 +19,7 @@ export default function LoginPage() {
     setErro("");
     setEnviando(true);
     try {
-      const token = await login(email, senha);
-      localStorage.setItem("token", token);
+      await login(email, senha);
       router.push("/dash");
     } catch (falha) {
       setErro(mensagemDeErro(falha));

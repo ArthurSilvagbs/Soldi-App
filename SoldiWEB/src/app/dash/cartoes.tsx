@@ -1,103 +1,108 @@
+import type { ReactNode } from "react";
 import { Numero } from "./animacao";
-import { MESES, reais } from "./formatar";
-import type { DespesaPorCategoria, EvolucaoMensal } from "./tipos";
+import { reais } from "./formatar";
 
 export const CARTAO = "rounded-2xl bg-(--cartao) shadow-[0_6px_20px_-12px_rgb(15_23_42/0.25)]";
 
-const porcento = (n: number) => `${n.toFixed(0)}%`;
-
-type Indicador = { rotulo: string; valor: number; formatar: (n: number) => string; variacao: string; subiu: boolean; bom: boolean };
-
-function montarIndicadores(evolucaoMensal: EvolucaoMensal[]): Indicador[] {
-  const [anterior, atual] = evolucaoMensal.slice(-2);
-  const comparar = (rotulo: string, agora: number, antes: number, subirEhBom: boolean): Indicador => {
-    const subiu = agora >= antes;
-    const percentual = Math.abs((agora - antes) / antes) * 100;
-    return {
-      rotulo,
-      valor: agora,
-      formatar: reais,
-      variacao: `${percentual.toFixed(1).replace(".", ",")}%`,
-      subiu,
-      bom: subiu === subirEhBom,
-    };
-  };
-
-  const peso = (atual.despesas / atual.receitas) * 100;
-  const pesoAntes = (anterior.despesas / anterior.receitas) * 100;
-
-  return [
-    comparar("Renda", atual.receitas, anterior.receitas, true),
-    comparar("Gastos", atual.despesas, anterior.despesas, false),
-    comparar("Saldo", atual.saldo, anterior.saldo, true),
-    {
-      rotulo: "Renda comprometida",
-      valor: peso,
-      formatar: porcento,
-      variacao: `${Math.abs(peso - pesoAntes).toFixed(0)} pt`,
-      subiu: peso >= pesoAntes,
-      bom: peso <= pesoAntes,
-    },
-  ];
-}
-
-export function Indicadores({ evolucaoMensal }: { evolucaoMensal: EvolucaoMensal[] }) {
-  if (evolucaoMensal.length < 2) return null;
-
-  const mesAnterior = MESES[evolucaoMensal.length - 2];
+/** Cartão principal: o que sobrou no mês e quanto da renda já foi embora. */
+export function Sobra({ renda, gastos, periodo }: { renda: number; gastos: number; periodo: string }) {
+  const saldo = renda - gastos;
+  const usado = renda > 0 ? (gastos / renda) * 100 : 0;
+  const situacao =
+    renda === 0
+      ? "Cadastre a renda do mês para ver quanto dela já foi usada."
+      : saldo < 0
+        ? `⚠ Os gastos passaram a renda em ${reais(-saldo)}.`
+        : `${usado.toFixed(0)}% da renda já foi usada.`;
 
   return (
-    <dl className={`${CARTAO} surgir grid grid-cols-2 gap-y-5 py-5 lg:grid-cols-4 lg:divide-x lg:divide-(--linha)`}>
-      {montarIndicadores(evolucaoMensal).map(({ rotulo, valor, formatar, variacao, subiu, bom }) => (
-        <div key={rotulo} className="px-6">
-          <dt className="text-[13px] text-(--apagado)">{rotulo}</dt>
-          <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xl font-semibold tracking-tight">
-              <Numero valor={valor} formatar={formatar} />
-            </span>
-            <span
-              className={`text-xs ${bom ? "text-(--bom)" : "text-(--ruim)"}`}
-              title={`Comparado com ${mesAnterior}`}
-            >
-              {subiu ? "↑" : "↓"} {variacao}
-            </span>
-          </dd>
+    <section
+      aria-label="Saldo do mês"
+      className="surgir relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#0a1f52_0%,#143c9c_55%,#2563eb_100%)] p-7 text-white shadow-[0_24px_40px_-24px_rgb(20_60_156/0.8)]"
+    >
+      {/* Dois círculos de luz, só decoração. */}
+      <span aria-hidden="true" className="absolute -top-24 -right-16 size-64 rounded-full bg-white/10 blur-2xl" />
+      <span aria-hidden="true" className="absolute -right-10 -bottom-28 size-56 rounded-full border border-white/15" />
+      <div className="relative">
+        <p className="text-sm text-blue-100">Sobra em {periodo}</p>
+        <p className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
+          <Numero valor={saldo} formatar={reais} />
+        </p>
+        <div
+          role="meter"
+          aria-label="Renda comprometida"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(Math.min(usado, 100))}
+          className="mt-7 h-2 overflow-hidden rounded-full bg-white/20"
+        >
+          <div className="crescer h-full rounded-full bg-white" style={{ width: `${Math.min(usado, 100)}%` }} />
         </div>
-      ))}
-    </dl>
+        <p className="mt-3 text-[13px] text-blue-100">{situacao}</p>
+      </div>
+    </section>
   );
 }
 
-export function Categorias({ despesasPorCategoria }: { despesasPorCategoria: DespesaPorCategoria[] }) {
-  const total = despesasPorCategoria.reduce((soma, item) => soma + item.total, 0);
+type PropsTotal = {
+  rotulo: string;
+  valor: number;
+  periodo: string;
+  cor: string;
+  /** Um valor por mês, de janeiro até o mês atual. */
+  historico: number[];
+  subirEhBom: boolean;
+  atraso: string;
+  children: ReactNode;
+};
+
+export function Total({ rotulo, valor, periodo, cor, historico, subirEhBom, atraso, children }: PropsTotal) {
+  const anterior = historico.at(-2) ?? 0;
+  const diferenca = anterior > 0 ? ((valor - anterior) / anterior) * 100 : null;
+  const bom = diferenca !== null && diferenca >= 0 === subirEhBom;
 
   return (
-    <section className={`${CARTAO} surgir p-5`} style={{ animationDelay: "120ms" }} aria-labelledby="titulo-categorias">
-      <h2 id="titulo-categorias" className="font-semibold">
-        Por categoria
-      </h2>
-      <div className="mt-4 rounded-xl bg-(--suave) p-4">
-        <p className="text-[13px] text-(--apagado)">Gasto no mês</p>
-        <p className="mt-1 text-xl font-semibold tracking-tight">
-          <Numero valor={total} formatar={reais} />
-        </p>
+    <section className={`${CARTAO} surgir flex flex-col rounded-3xl p-6`} style={{ animationDelay: atraso }} aria-label={rotulo}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm text-(--apagado)">{rotulo}</h2>
+        <span
+          className="grid size-9 place-items-center rounded-xl"
+          style={{ color: cor, background: `color-mix(in srgb, ${cor} 14%, transparent)` }}
+        >
+          {children}
+        </span>
       </div>
-      <ul className="mt-2 divide-y divide-(--linha)">
-        {despesasPorCategoria.map(({ idCategoria, nomeCategoria, total: valor }, i) => (
-          <li key={idCategoria} className="py-3 text-[13px]">
-            <div className="flex justify-between gap-3">
-              <span className="text-(--apagado)">{nomeCategoria}</span>
-              <span className="font-semibold">{reais(valor)}</span>
-            </div>
-            <div className="mt-2 h-1.5 rounded-full bg-(--suave)">
-              <div
-                className="crescer h-full rounded-full bg-(--destaque)"
-                style={{ width: `${total === 0 ? 0 : (valor / total) * 100}%`, animationDelay: `${250 + i * 90}ms` }}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
+      <p className="mt-3 text-3xl font-semibold tracking-tight">
+        <Numero valor={valor} formatar={reais} />
+      </p>
+      <p className="mt-1 text-xs text-(--apagado)">
+        {diferenca === null ? (
+          periodo
+        ) : (
+          <>
+            <span className={`font-semibold ${bom ? "text-(--bom)" : "text-(--ruim)"}`}>
+              {diferenca >= 0 ? "↑" : "↓"} {Math.abs(diferenca).toFixed(0)}%
+            </span>{" "}
+            sobre o mês anterior
+          </>
+        )}
+      </p>
+      <Linha valores={historico} cor={cor} />
     </section>
+  );
+}
+
+/** Tendência em miniatura, sem eixos: os números exatos estão no gráfico do ano. */
+function Linha({ valores, cor }: { valores: number[]; cor: string }) {
+  const maior = Math.max(...valores, 0);
+  if (valores.length < 2 || maior === 0) return <div className="mt-auto h-12" />;
+
+  const pontos = valores.map((v, i) => `${(i / (valores.length - 1)) * 100},${36 - (v / maior) * 32}`).join(" ");
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" className="aparecer mt-auto h-12 w-full pt-2">
+      <polygon points={`0,40 ${pontos} 100,40`} fill={cor} opacity="0.12" />
+      <polyline points={pontos} fill="none" stroke={cor} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
   );
 }
