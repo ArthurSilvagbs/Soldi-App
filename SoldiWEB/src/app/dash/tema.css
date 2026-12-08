@@ -1,0 +1,58 @@
+/* Cores da identidade "claro". Para testar outra identidade, comece por aqui. */
+.painel {
+  --pagina: #eaedf2;
+  --lateral: #f2f5f8;
+  --cartao: #fbfcfd;
+  --suave: #eef1f5;
+  --linha: #e1e5eb;
+  --texto: #111827;
+  --apagado: #5b6577;
+  --destaque: #2563eb;
+  --destaque-fundo: #cbdcfa;
+  --destaque-texto: #0b429e;
+  --renda: #2563eb;
+  --gasto: #d97706;
+  --bom: #15803d;
+  --ruim: #c2261d;
+  color-scheme: light;
+}
+
+.painel[data-tema="escuro"] {
+  --pagina: #0f1218;
+  --lateral: #141820;
+  --cartao: #171b23;
+  --suave: #1f2430;
+  --linha: #2a303c;
+  --texto: #eef1f6;
+  --apagado: #9aa4b5;
+  --destaque: #3987e5;
+  --destaque-fundo: #1d2f4d;
+  --destaque-texto: #cfe0ff;
+  --renda: #3987e5;
+  --gasto: #c98500;
+  --bom: #4ade80;
+  --ruim: #f87171;
+  color-scheme: dark;
+}
+
+/* ---------- Movimento ---------- */
+@layer base {
+  /* Troca de tema suave. Fica em @layer base para as classes do Tailwind poderem sobrepor. */
+  .painel, .painel :where(aside, section, dl, div, a, button, span, p, tr) {
+    transition: background-color 0.35s, border-color 0.35s, color 0.35s;
+  }
+}
+
+.surgir { animation: surgir 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.crescer { transform-origin: left; animation: crescer 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.desenhar { stroke-dasharray: 1; animation: desenhar 1.2s cubic-bezier(0.45, 0, 0.2, 1) backwards; }
+.aparecer { animation: aparecer 0.5s ease backwards; }
+
+@keyframes surgir { from { opacity: 0; transform: translateY(12px); } }
+@keyframes crescer { from { transform: scaleX(0); } }
+@keyframes desenhar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes aparecer { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .painel, .painel * { animation: none !important; transition: none !important; }
+}
