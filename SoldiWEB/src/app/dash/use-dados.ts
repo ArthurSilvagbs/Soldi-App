@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { mensagemDeErro } from "@/components/campo";
+import { mensagemDeErro } from "@/lib/erros";
 
 /** Busca algo na API e busca de novo quando a função muda (ex.: trocou o ano). Memorize-a com useCallback. */
 export function useDados<T>(buscar: () => Promise<T>) {
   const [estado, setEstado] = useState<{ dados?: T; erro?: string }>({});
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let valendo = true;
@@ -14,7 +15,12 @@ export function useDados<T>(buscar: () => Promise<T>) {
     return () => {
       valendo = false;
     };
-  }, [buscar]);
+  }, [buscar, tentativa]);
 
-  return estado;
+  function recarregar() {
+    setEstado({});
+    setTentativa((atual) => atual + 1);
+  }
+
+  return { ...estado, recarregar };
 }

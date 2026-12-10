@@ -1,30 +1,102 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { useContext, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { MESES_POR_EXTENSO } from "@/app/dash/formatar";
 import { Icone } from "@/app/dash/icones";
+import { ContextoDeErros } from "./envio";
 
 const ESTILO_INPUT =
-  "mt-1.5 block w-full rounded-xl border border-(--linha) bg-(--suave) px-3.5 py-2.5 text-sm font-normal outline-none placeholder:text-(--apagado) focus:border-(--destaque) focus:ring-3 focus:ring-(--destaque-fundo)";
+  "mt-1.5 block w-full rounded-xl border bg-(--suave) px-3.5 py-2.5 text-sm font-normal outline-none placeholder:text-(--apagado) focus:border-(--destaque) focus:ring-3 focus:ring-(--destaque-fundo)";
+const BORDA_NORMAL = "border-(--linha)";
+const BORDA_ERRO = "border-(--ruim)";
+
+function useErroDoCampo(nome?: string) {
+  const { erros, limpar } = useContext(ContextoDeErros);
+
+  return {
+    erro: nome ? erros[nome] : undefined,
+    limparErro: () => {
+      if (nome) limpar(nome);
+    },
+  };
+}
+
+function MensagemDoCampo({ id, erro }: { id: string; erro?: string }) {
+  if (!erro) return null;
+
+  return (
+    <p id={id} className="aparecer mt-1.5 text-[12px] text-(--ruim)">
+      {erro}
+    </p>
+  );
+}
 
 /** Campo de formulário: todo cadastro usa isso, um rótulo por cima do input. */
-export function Campo({ rotulo, ...input }: { rotulo: string } & InputHTMLAttributes<HTMLInputElement>) {
+export function Campo({ rotulo, adorno, onChange, ...input }: { rotulo: string; adorno?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  const { erro, limparErro } = useErroDoCampo(input.name);
+
   return (
-    <label className="block text-[13px] font-medium">
-      {rotulo}
-      <input {...input} required className={ESTILO_INPUT} />
-    </label>
+    <div>
+      <label className="block text-[13px] font-medium">
+        {rotulo}
+        <span className="relative block">
+          <input
+            {...input}
+            required
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? id : undefined}
+            onChange={(e) => {
+              limparErro();
+              onChange?.(e);
+            }}
+            className={`${ESTILO_INPUT} ${erro ? BORDA_ERRO : BORDA_NORMAL} ${adorno ? "pr-12" : ""}`}
+          />
+          {adorno}
+        </span>
+      </label>
+      <MensagemDoCampo id={id} erro={erro} />
+    </div>
+  );
+}
+
+export function CampoSenha(props: { rotulo: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const [visivel, setVisivel] = useState(false);
+
+  return (
+    <Campo
+      {...props}
+      type={visivel ? "text" : "password"}
+      adorno={
+        <button
+          type="button"
+          onClick={() => setVisivel((atual) => !atual)}
+          aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
+          aria-pressed={visivel}
+          className="absolute top-1/2 right-2 mt-[3px] grid size-8 -translate-y-1/2 place-items-center rounded-lg text-(--apagado) hover:text-(--texto) focus-visible:ring-3 focus-visible:ring-(--destaque-fundo)"
+        >
+          <Icone nome={visivel ? "olhoRiscado" : "olho"} />
+        </button>
+      }
+    />
   );
 }
 
 const doisDecimais = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2 });
 const MAX_DIGITOS = 13;
 
-type PropsReais = { rotulo: string; /** Em centavos; 0 deixa o campo vazio. */ centavos: number; aoMudar: (centavos: number) => void };
+type PropsReais = {
+  rotulo: string;
+  nome: string;
+  /** Em centavos; 0 deixa o campo vazio. */
+  centavos: number;
+  aoMudar: (centavos: number) => void;
+};
 
 /** Valor em reais: os dígitos entram pela direita, como em caixa eletrônico (1, 2, 3 vira 1,23). */
-export function CampoReais({ rotulo, centavos, aoMudar }: PropsReais) {
+export function CampoReais({ rotulo, nome, centavos, aoMudar }: PropsReais) {
   return (
     <Campo
       rotulo={rotulo}
+      name={nome}
       inputMode="numeric"
       placeholder="0,00"
       value={centavos ? doisDecimais.format(centavos / 100) : ""}
@@ -37,6 +109,7 @@ const ANOS_PARA_TRAS = 5;
 
 type PropsMesAno = {
   rotulo: string;
+  nome: string;
   /** "01" a "12", ou "" enquanto nada foi escolhido. */
   mes: string;
   ano: string;
@@ -45,54 +118,92 @@ type PropsMesAno = {
 };
 
 /** Mês e ano em duas listas lado a lado: o mês ocupa o espaço que sobra. */
-export function CampoMesAno({ rotulo, mes, ano, aoMudarMes, aoMudarAno }: PropsMesAno) {
+export function CampoMesAno({ rotulo, nome, mes, ano, aoMudarMes, aoMudarAno }: PropsMesAno) {
+  const id = useId();
+  const { erro, limparErro } = useErroDoCampo(nome);
   const anoAtual = new Date().getFullYear();
   // Do ano que vem até alguns anos atrás; um registro mais antigo mantém o ano dele na lista.
   const anos = Array.from({ length: ANOS_PARA_TRAS + 2 }, (_, i) => String(anoAtual + 1 - i));
   if (ano && !anos.includes(ano)) anos.push(ano);
 
   return (
-    <fieldset className="text-[13px] font-medium">
+    <fieldset className="text-[13px] font-medium" aria-describedby={erro ? id : undefined}>
       <legend>{rotulo}</legend>
       <div className="flex gap-3">
         <div className="min-w-0 flex-1">
-          <Lista aria-label="Mês" vazio="Mês" value={mes} onChange={(e) => aoMudarMes(e.target.value)}>
-            {MESES_POR_EXTENSO.map((nome, i) => (
-              <option key={nome} value={String(i + 1).padStart(2, "0")}>
-                {nome}
+          <Lista
+            aria-label="Mês"
+            name={nome}
+            vazio="Mês"
+            invalido={Boolean(erro)}
+            value={mes}
+            onChange={(e) => {
+              limparErro();
+              aoMudarMes(e.target.value);
+            }}
+          >
+            {MESES_POR_EXTENSO.map((nomeDoMes, i) => (
+              <option key={nomeDoMes} value={String(i + 1).padStart(2, "0")}>
+                {nomeDoMes}
               </option>
             ))}
           </Lista>
         </div>
         <div className="w-28">
-          <Lista aria-label="Ano" vazio="Ano" value={ano} onChange={(e) => aoMudarAno(e.target.value)}>
+          <Lista
+            aria-label="Ano"
+            name={nome}
+            vazio="Ano"
+            invalido={Boolean(erro)}
+            value={ano}
+            onChange={(e) => {
+              limparErro();
+              aoMudarAno(e.target.value);
+            }}
+          >
             {anos.map((opcao) => (
               <option key={opcao}>{opcao}</option>
             ))}
           </Lista>
         </div>
       </div>
+      <MensagemDoCampo id={id} erro={erro} />
     </fieldset>
   );
 }
 
 /** Lista de opções com rótulo por cima, começando vazia. */
-export function CampoLista({ rotulo, ...lista }: { rotulo: string; vazio: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+export function CampoLista({ rotulo, onChange, ...lista }: { rotulo: string; vazio: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  const { erro, limparErro } = useErroDoCampo(lista.name);
+
   return (
-    <label className="block text-[13px] font-medium">
-      {rotulo}
-      <Lista {...lista} />
-    </label>
+    <div>
+      <label className="block text-[13px] font-medium">
+        {rotulo}
+        <Lista
+          {...lista}
+          invalido={Boolean(erro)}
+          aria-describedby={erro ? id : undefined}
+          onChange={(e) => {
+            limparErro();
+            onChange?.(e);
+          }}
+        />
+      </label>
+      <MensagemDoCampo id={id} erro={erro} />
+    </div>
   );
 }
 
-function Lista({ vazio, children, ...select }: { vazio: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+function Lista({ vazio, invalido, children, ...select }: { vazio: string; invalido?: boolean } & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <span className="relative block">
       <select
         {...select}
         required
-        className={`${ESTILO_INPUT} cursor-pointer appearance-none pr-9 invalid:text-(--apagado) *:bg-(--cartao) *:text-(--texto)`}
+        aria-invalid={invalido ? true : undefined}
+        className={`${ESTILO_INPUT} ${invalido ? BORDA_ERRO : BORDA_NORMAL} cursor-pointer appearance-none pr-9 invalid:text-(--apagado) *:bg-(--cartao) *:text-(--texto)`}
       >
         <option value="" disabled>
           {vazio}
@@ -106,14 +217,18 @@ function Lista({ vazio, children, ...select }: { vazio: string } & SelectHTMLAtt
   );
 }
 
+export function MensagemDeErro({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="aparecer text-[13px] text-(--ruim)">
+      {children}
+    </p>
+  );
+}
+
 export function Enviar({ enviando, erro, children }: { enviando: boolean; erro: string; children: ReactNode }) {
   return (
     <>
-      {erro && (
-        <p role="alert" className="aparecer text-[13px] text-(--ruim)">
-          {erro}
-        </p>
-      )}
+      {erro && <MensagemDeErro>{erro}</MensagemDeErro>}
       <button
         type="submit"
         disabled={enviando}
@@ -123,10 +238,4 @@ export function Enviar({ enviando, erro, children }: { enviando: boolean; erro: 
       </button>
     </>
   );
-}
-
-/** O fetch lança TypeError quando nem chega ao servidor (fora do ar ou CORS). */
-export function mensagemDeErro(erro: unknown) {
-  if (erro instanceof TypeError) return "Não consegui falar com o servidor.";
-  return erro instanceof Error ? erro.message : "Algo deu errado.";
 }

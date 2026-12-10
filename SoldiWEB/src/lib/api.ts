@@ -1,3 +1,5 @@
+import { criarErroDaApi, ErroDeRede, ErroDeSessao } from "./erros";
+
 // Em produção, defina NEXT_PUBLIC_API_URL antes do build (veja .env.example).
 const URL_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -17,19 +19,28 @@ function deslogar() {
     window.location.replace("/login");
 }
 
-/** A API explica a recusa em `message` (ex.: categoria com gastos). Sem isso, usa o texto padrão. */
 async function erroDaApi(response: Response, padrao: string) {
     const corpo = await response.json().catch(() => null);
-    // Nos erros de validação vem "valorLiquido: O valor...": o nome do campo não interessa a quem usa.
-    const mensagem = corpo?.message?.replace(/(^|; )\w+: /g, "$1");
-    return new Error(mensagem || padrao);
+    return criarErroDaApi(response.status, corpo?.message, padrao);
+}
+
+/** O fetch lança TypeError quando nem chega ao servidor (fora do ar, sem internet ou CORS). */
+async function chamar(url: string, opcoes?: RequestInit) {
+    try {
+        return await fetch(url, opcoes);
+    } catch (falha) {
+        if (falha instanceof TypeError) {
+            throw new ErroDeRede();
+        }
+        throw falha;
+    }
 }
 
 //===== AUTH =====
 
 export async function login(email: string, senha: string) {
 
-    const response = await fetch(`${URL_BASE}/auth/login`, {
+    const response = await chamar(`${URL_BASE}/auth/login`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -38,7 +49,7 @@ export async function login(email: string, senha: string) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Email ou senha inválidos");
+        throw await erroDaApi(response, "E-mail ou senha incorretos.");
     }
 
     const data = await response.json();
@@ -47,14 +58,14 @@ export async function login(email: string, senha: string) {
 
 export async function register(nome: string, email: string, senha: string) {
 
-    const response = await fetch(`${URL_BASE}/auth/register`, {
+    const response = await chamar(`${URL_BASE}/auth/register`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ nome, email, senha })
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Falha ao criar conta");
+        throw await erroDaApi(response, "Não foi possível criar a conta. Tente de novo.");
     }
 
     return await response.json();
@@ -103,10 +114,10 @@ async function renovar() {
 
     if (!refreshToken) {
         deslogar();
-        throw new Error("Sessão expirada, faça login novamente.");
+        throw new ErroDeSessao();
     }
 
-    const response = await fetch(`${URL_BASE}/auth/refresh`, {
+    const response = await chamar(`${URL_BASE}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken })
@@ -115,11 +126,11 @@ async function renovar() {
     // Só desloga se a API recusar o refreshToken; uma falha dela (500) não derruba a sessão.
     if (response.status === 401) {
         deslogar();
-        throw new Error("Sessão expirada, faça login novamente.");
+        throw new ErroDeSessao();
     }
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Não foi possível renovar a sessão");
+        throw await erroDaApi(response, "Não foi possível renovar sua sessão. Tente de novo.");
     }
 
     const data = await response.json();
@@ -128,7 +139,7 @@ async function renovar() {
 
 /** Fetch autenticado: se o token tiver expirado (401), renova sozinho e tenta de novo uma vez. */
 async function fetchAutenticado(url: string, opcoes: RequestInit = {}) {
-    const resposta = await fetch(url, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhoAuth() } });
+    const resposta = await chamar(url, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhoAuth() } });
 
     if (resposta.status !== 401) {
         return resposta;
@@ -136,7 +147,14 @@ async function fetchAutenticado(url: string, opcoes: RequestInit = {}) {
 
     await renovarToken();
 
-    return fetch(url, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhoAuth() } });
+    const novaResposta = await chamar(url, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhoAuth() } });
+
+    if (novaResposta.status === 401) {
+        deslogar();
+        throw new ErroDeSessao();
+    }
+
+    return novaResposta;
 }
 
 export async function categoriaPost(nome: string) {
@@ -150,7 +168,7 @@ export async function categoriaPost(nome: string) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao cadastrar categoria");
+        throw await erroDaApi(response, "Não foi possível cadastrar a categoria. Tente de novo.");
     }
 
     return await response.json();
@@ -164,7 +182,7 @@ export async function categoriaGetAll() {
         return [];
     }
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao buscar categorias");
+        throw await erroDaApi(response, "Não foi possível carregar as categorias.");
     }
 
     return await response.json();
@@ -181,7 +199,7 @@ export async function categoriaPutById(id: string, nome: string) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao editar categoria");
+        throw await erroDaApi(response, "Não foi possível salvar a categoria. Tente de novo.");
     }
 
     return await response.json();
@@ -194,7 +212,7 @@ export async function categoriaDeleteById(id: string) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao excluir categoria");
+        throw await erroDaApi(response, "Não foi possível excluir a categoria. Tente de novo.");
     }
 }
 
@@ -213,7 +231,7 @@ export async function rendaPost(dados: DadosRenda) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao cadastrar renda");
+        throw await erroDaApi(response, "Não foi possível cadastrar a renda. Tente de novo.");
     }
 
     return await response.json();
@@ -224,7 +242,7 @@ export async function rendaGetAll() {
     const response = await fetchAutenticado(`${URL_BASE}/renda`);
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao buscar rendas");
+        throw await erroDaApi(response, "Não foi possível carregar as rendas.");
     }
 
     // A API devolve uma página (hoje, as 20 maiores); a lista vem em "content".
@@ -243,7 +261,7 @@ export async function rendaPutById(id: string, dados: DadosRenda) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao editar renda");
+        throw await erroDaApi(response, "Não foi possível salvar a renda. Tente de novo.");
     }
 
     return await response.json();
@@ -256,7 +274,7 @@ export async function rendaDeleteById(id: string) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao excluir renda");
+        throw await erroDaApi(response, "Não foi possível excluir a renda. Tente de novo.");
     }
 }
 
@@ -275,7 +293,7 @@ export async function gastoPost(dados: DadosGasto) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao cadastrar gasto");
+        throw await erroDaApi(response, "Não foi possível cadastrar o gasto. Tente de novo.");
     }
 
     return await response.json();
@@ -286,7 +304,7 @@ export async function gastoGetAll() {
     const response = await fetchAutenticado(`${URL_BASE}/gasto`);
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao buscar gastos");
+        throw await erroDaApi(response, "Não foi possível carregar os gastos.");
     }
 
     // A API devolve uma página (hoje, os 20 mais recentes); a lista vem em "content".
@@ -305,7 +323,7 @@ export async function gastoPutById(id: string, dados: DadosGasto) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao editar gasto");
+        throw await erroDaApi(response, "Não foi possível salvar o gasto. Tente de novo.");
     }
 
     return await response.json();
@@ -318,7 +336,7 @@ export async function gastoDeleteById(id: string) {
     });
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao excluir gasto");
+        throw await erroDaApi(response, "Não foi possível excluir o gasto. Tente de novo.");
     }
 }
 
@@ -329,7 +347,7 @@ async function buscarRelatorio(caminho: string) {
     const response = await fetchAutenticado(`${URL_BASE}/relatorio/${caminho}`);
 
     if (!response.ok) {
-        throw await erroDaApi(response, "Erro ao buscar o relatório");
+        throw await erroDaApi(response, "Não foi possível carregar o relatório.");
     }
 
     return await response.json();
