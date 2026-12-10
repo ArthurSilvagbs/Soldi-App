@@ -8,11 +8,11 @@ import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorCategoriaDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoUpdateDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -61,16 +61,16 @@ public class GastoService {
    }
 
    @Transactional(readOnly = true)
-   public Page<GastoResponseDTO> buscarGastoPorValor(BigDecimal valor, JWTUserData userData) {
-      Pageable pg = PageRequest.of(0, 20, Sort.by("data").descending());
+   public Page<GastoResponseDTO> buscarGastoPorValor(BigDecimal valor, PaginacaoDTO paginacao, JWTUserData userData) {
+      Pageable pg = paginacao.paraPageable(Sort.by("data").descending());
       Page<Gasto> listaPaginada = repository.findByValorAndIdUser(valor, userData.idUsuario(), pg);
 
       return listaPaginada.map(mapper::mapearParaResponse);
    }
 
    @Transactional(readOnly = true)
-   public Page<GastoResponseDTO> buscarTodosOsGastos(JWTUserData userData) {
-      Pageable pg = PageRequest.of(0, 20, Sort.by("data").descending());
+   public Page<GastoResponseDTO> buscarTodosOsGastos(PaginacaoDTO paginacao, JWTUserData userData) {
+      Pageable pg = paginacao.paraPageable(Sort.by("data").descending());
       Page<Gasto> listaPaginada = repository.findByIdUser(userData.idUsuario(), pg);
 
       return listaPaginada.map(mapper::mapearParaResponse);
@@ -92,13 +92,13 @@ public class GastoService {
    }
 
    @Transactional
-   public Page<GastoResponseDTO> buscarTodosOsGastosPorCategoria(UUID idCategoria, JWTUserData userData) {
+   public Page<GastoResponseDTO> buscarTodosOsGastosPorCategoria(UUID idCategoria, PaginacaoDTO paginacao, JWTUserData userData) {
 
       if (!categoriaService.verificarSeCategoriaExiste(idCategoria, userData)) {
          throw new EntidadeNaoEncontradaException("Categoria não encontrada");
       }
 
-      Pageable pg = PageRequest.of(0, 20, Sort.by("data").descending());
+      Pageable pg = paginacao.paraPageable(Sort.by("data").descending());
       Page<Gasto> listaPaginada = repository.findByIdCategoriaAndIdUser(idCategoria, userData.idUsuario(), pg);
 
       return listaPaginada.map(mapper::mapearParaResponse);

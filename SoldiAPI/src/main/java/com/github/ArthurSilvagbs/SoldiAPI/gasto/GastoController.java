@@ -4,6 +4,7 @@ import com.github.ArthurSilvagbs.SoldiAPI.exceptions.dtos.ErrorResponse;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoUpdateDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -198,13 +200,14 @@ public class GastoController {
     public ResponseEntity<Page<GastoResponseDTO>> buscarGastoPorValor(
             @Parameter(description = "Valor do gasto", example = "150.00")
             @PathVariable("valor") BigDecimal valor,
+            @ParameterObject @Valid PaginacaoDTO paginacao,
             @AuthenticationPrincipal JWTUserData userData
     ) {
-        Page<GastoResponseDTO> response = service.buscarGastoPorValor(valor, userData);
+        Page<GastoResponseDTO> response = service.buscarGastoPorValor(valor, paginacao, userData);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    @Operation(summary = "Listar gastos", description = "Retorna a primeira página, com até 20 gastos do usuário autenticado, ordenados pela data decrescente.")
+    @Operation(summary = "Listar gastos", description = "Retorna uma página de gastos do usuário autenticado, ordenados pela data decrescente. Use pageNumber (começa em 1, padrão 1) e pageSize (1 a 50, padrão 20).")
     @ApiResponses({
         @ApiResponse(
             responseCode = "200",
@@ -219,13 +222,14 @@ public class GastoController {
     })
     @GetMapping()
     public ResponseEntity<Page<GastoResponseDTO>> buscarTodosOsGastos(
+            @ParameterObject @Valid PaginacaoDTO paginacao,
             @AuthenticationPrincipal JWTUserData userData
     ) {
-        Page<GastoResponseDTO> response = service.buscarTodosOsGastos(userData);
+        Page<GastoResponseDTO> response = service.buscarTodosOsGastos(paginacao, userData);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    @Operation(summary = "Buscar gastos por categoria", description = "Retorna a primeira página, com até 20 gastos do usuário autenticado na categoria informada, ordenados pela data decrescente.")
+    @Operation(summary = "Buscar gastos por categoria", description = "Retorna uma página de gastos do usuário autenticado na categoria informada, ordenados pela data decrescente. Use pageNumber (começa em 1, padrão 1) e pageSize (1 a 50, padrão 20).")
     @ApiResponses({
         @ApiResponse(
             responseCode = "200",
@@ -259,9 +263,10 @@ public class GastoController {
     public ResponseEntity<Page<GastoResponseDTO>> buscarGastosPorCategoria(
             @Parameter(description = "UUID da categoria", example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable("idCategoria") UUID idCategoria,
+            @ParameterObject @Valid PaginacaoDTO paginacao,
             @AuthenticationPrincipal JWTUserData userData
     ) {
-        Page<GastoResponseDTO> response = service.buscarTodosOsGastosPorCategoria(idCategoria, userData);
+        Page<GastoResponseDTO> response = service.buscarTodosOsGastosPorCategoria(idCategoria, paginacao, userData);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
