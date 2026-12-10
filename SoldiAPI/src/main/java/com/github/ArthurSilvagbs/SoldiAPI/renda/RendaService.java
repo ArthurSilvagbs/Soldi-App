@@ -1,6 +1,7 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
@@ -9,7 +10,6 @@ import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -51,9 +51,9 @@ public class RendaService {
    }
 
    @Transactional(readOnly = true)
-   public Page<RendaResponseDTO> listarRendas(JWTUserData userData) {
+   public Page<RendaResponseDTO> listarRendas(PaginacaoDTO paginacao, JWTUserData userData) {
 
-      Pageable pg = PageRequest.of(0, 20, Sort.by("valorLiquido").descending());
+      Pageable pg = paginacao.paraPageable(Sort.by("valorLiquido").descending());
       Page<Renda> listaPaginada = repository.findByIdUser(userData.idUsuario(), pg);
 
       return listaPaginada.map(mapper::mapearParaResponse);
