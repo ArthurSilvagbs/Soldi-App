@@ -67,10 +67,10 @@ function FormRenda({ item, aoConcluir, aoFechar }: PropsForm) {
       aoConcluir={aoConcluir}
       aoFechar={aoFechar}
     >
-      <Campo rotulo="Nome" autoFocus maxLength={50} value={nome} onChange={(e) => setNome(e.target.value)} />
-      <Campo rotulo="Descrição" maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-      <CampoReais rotulo="Valor líquido (R$)" centavos={centavos} aoMudar={setCentavos} />
-      <CampoMesAno rotulo="Mês de referência" mes={mes} ano={ano} aoMudarMes={setMes} aoMudarAno={setAno} />
+      <Campo rotulo="Nome" name="nome" autoFocus maxLength={50} value={nome} onChange={(e) => setNome(e.target.value)} />
+      <Campo rotulo="Descrição" name="descricao" maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      <CampoReais rotulo="Valor líquido (R$)" nome="valorLiquido" centavos={centavos} aoMudar={setCentavos} />
+      <CampoMesAno rotulo="Mês de referência" nome="mesReferencia" mes={mes} ano={ano} aoMudarMes={setMes} aoMudarAno={setAno} />
     </FormModal>
   );
 }

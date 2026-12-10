@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CARTAO } from "@/app/dash/cartoes";
 import { Icone } from "@/app/dash/icones";
 import { Aviso } from "./aviso";
-import { mensagemDeErro } from "./campo";
+import { mensagemDeErro } from "@/lib/erros";
+import { ErroComRetentativa } from "./erro-com-retentativa";
 import { FormModal } from "./form-modal";
 import { Tabela, type Coluna } from "./tabela";
 
@@ -85,9 +86,14 @@ export function PaginaCadastro<T>(props: Props<T>) {
         {carregando ? (
           <p className="mt-4 text-[13px] text-(--apagado)">Carregando...</p>
         ) : erroLista ? (
-          <p role="alert" className="mt-4 text-[13px] text-(--ruim)">
-            {erroLista}
-          </p>
+          <ErroComRetentativa
+            className="mt-4"
+            mensagem={erroLista}
+            aoTentar={() => {
+              setCarregando(true);
+              buscar();
+            }}
+          />
         ) : itens.length === 0 ? (
           <p className="mt-4 text-[13px] text-(--apagado)">{props.textoVazio}</p>
         ) : (

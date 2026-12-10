@@ -8,6 +8,7 @@ import {
   relatorioEvolucaoAnual,
   relatorioReceitasMesAtual,
 } from "@/lib/api";
+import { ErroComRetentativa } from "@/components/erro-com-retentativa";
 import { Sobra, Total } from "./cartoes";
 import { FiltroPeriodo } from "./filtro-periodo";
 import { MESES_POR_EXTENSO } from "./formatar";
@@ -52,9 +53,11 @@ export default function DashPage() {
 
       {/* Sem todos os dados, não mostra nada: um "R$ 0,00" provisório pareceria um número real. */}
       {erro ? (
-        <p role="alert" className="mt-6 text-[13px] text-(--ruim)">
-          {erro}
-        </p>
+        <ErroComRetentativa
+          className="mt-6"
+          mensagem={erro}
+          aoTentar={() => buscas.forEach((busca) => busca.erro && busca.recarregar())}
+        />
       ) : carregando ? (
         <p className="mt-6 text-[13px] text-(--apagado)">Carregando...</p>
       ) : (

@@ -49,7 +49,7 @@ function FormCategoria({ item, aoConcluir, aoFechar }: PropsForm) {
       aoConcluir={aoConcluir}
       aoFechar={aoFechar}
     >
-      <Campo rotulo="Nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
+      <Campo rotulo="Nome" name="nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
     </FormModal>
   );
 }
