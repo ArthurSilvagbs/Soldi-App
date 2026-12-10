@@ -9,6 +9,7 @@ import { PaginaCadastro } from "@/components/pagina-cadastro";
 import type { Coluna } from "@/components/tabela";
 import { categoriaGetAll, gastoDeleteById, gastoGetAll, gastoPost, gastoPutById } from "@/lib/api";
 import { mensagemDeErro } from "@/lib/erros";
+import type { Pagina } from "@/lib/pagina";
 import { dataCompleta, reais } from "../formatar";
 import type { Categoria, Gasto } from "../tipos";
 
@@ -29,10 +30,13 @@ const COLUNAS: Coluna<GastoNaLista>[] = [
 ];
 
 /** O gasto vem da API só com o id da categoria; o nome é buscado na lista de categorias. */
-async function listarGastos(): Promise<GastoNaLista[]> {
-  const [gastos, categorias]: [Gasto[], Categoria[]] = await Promise.all([gastoGetAll(), categoriaGetAll()]);
+async function listarGastos(pagina: number, tamanho: number): Promise<Pagina<GastoNaLista>> {
+  const [gastos, categorias]: [Pagina<Gasto>, Categoria[]] = await Promise.all([gastoGetAll(pagina, tamanho), categoriaGetAll()]);
   const nomes = new Map(categorias.map((categoria) => [categoria.idCategoria, categoria.nome]));
-  return gastos.map((gasto) => ({ ...gasto, nomeCategoria: nomes.get(gasto.idCategoria) ?? "-" }));
+  return {
+    ...gastos,
+    itens: gastos.itens.map((gasto) => ({ ...gasto, nomeCategoria: nomes.get(gasto.idCategoria) ?? "-" })),
+  };
 }
 
 export default function GastosPage() {
@@ -46,6 +50,7 @@ export default function GastosPage() {
       tituloExclusao="Excluir gasto"
       colunas={COLUNAS}
       listar={listarGastos}
+      paginado
       excluir={(gasto) => gastoDeleteById(gasto.idGasto)}
       chave={(gasto) => gasto.idGasto}
       nomeDe={(gasto) => gasto.descricao}

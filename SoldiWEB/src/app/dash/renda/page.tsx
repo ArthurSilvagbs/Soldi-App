@@ -34,6 +34,7 @@ export default function RendaPage() {
       tituloExclusao="Excluir renda"
       colunas={COLUNAS}
       listar={rendaGetAll}
+      paginado
       excluir={(renda) => rendaDeleteById(renda.idRenda)}
       chave={(renda) => renda.idRenda}
       nomeDe={(renda) => renda.nome}

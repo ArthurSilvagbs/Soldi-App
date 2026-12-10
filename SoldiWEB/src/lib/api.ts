@@ -1,4 +1,6 @@
+import type { Gasto, Renda } from "@/app/dash/tipos";
 import { criarErroDaApi, ErroDeRede, ErroDeSessao } from "./erros";
+import { paginaDaApi } from "./pagina";
 
 // Em produção, defina NEXT_PUBLIC_API_URL antes do build (veja .env.example).
 const URL_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -237,17 +239,15 @@ export async function rendaPost(dados: DadosRenda) {
     return await response.json();
 }
 
-export async function rendaGetAll() {
+export async function rendaGetAll(pagina: number, tamanho: number) {
 
-    const response = await fetchAutenticado(`${URL_BASE}/renda`);
+    const response = await fetchAutenticado(`${URL_BASE}/renda?pageNumber=${pagina}&pageSize=${tamanho}`);
 
     if (!response.ok) {
         throw await erroDaApi(response, "Não foi possível carregar as rendas.");
     }
 
-    // A API devolve uma página (hoje, as 20 maiores); a lista vem em "content".
-    const pagina = await response.json();
-    return pagina.content;
+    return paginaDaApi<Renda>(await response.json());
 }
 
 export async function rendaPutById(id: string, dados: DadosRenda) {
@@ -299,17 +299,15 @@ export async function gastoPost(dados: DadosGasto) {
     return await response.json();
 }
 
-export async function gastoGetAll() {
+export async function gastoGetAll(pagina: number, tamanho: number) {
 
-    const response = await fetchAutenticado(`${URL_BASE}/gasto`);
+    const response = await fetchAutenticado(`${URL_BASE}/gasto?pageNumber=${pagina}&pageSize=${tamanho}`);
 
     if (!response.ok) {
         throw await erroDaApi(response, "Não foi possível carregar os gastos.");
     }
 
-    // A API devolve uma página (hoje, os 20 mais recentes); a lista vem em "content".
-    const pagina = await response.json();
-    return pagina.content;
+    return paginaDaApi<Gasto>(await response.json());
 }
 
 export async function gastoPutById(id: string, dados: DadosGasto) {
