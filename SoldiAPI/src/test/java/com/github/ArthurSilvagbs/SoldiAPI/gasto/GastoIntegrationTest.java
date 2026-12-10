@@ -43,6 +43,45 @@ class GastoIntegrationTest extends IntegrationTestBase {
    }
 
    @Test
+   void listar_comPageNumberEPageSize_deveRetornarAPaginaPedidaNasTresRotas() throws Exception {
+      String auth = autenticar("arthur@email.com");
+      String idCategoria = criarCategoria(auth, "Mercado");
+      for (int dia = 1; dia <= 5; dia++) {
+         criarGasto(auth, idCategoria, "Gasto " + dia, "10.00", "2026-01-0" + dia);
+      }
+
+      mvc.perform(get("/gasto").param("pageNumber", "2").param("pageSize", "2").header("Authorization", auth))
+         .andExpect(status().isOk())
+         .andExpect(jsonPath("$.content.length()").value(2))
+         .andExpect(jsonPath("$.content[0].descricao").value("Gasto 3"))
+         .andExpect(jsonPath("$.totalElements").value(5))
+         .andExpect(jsonPath("$.totalPages").value(3));
+
+      mvc.perform(get("/gasto/valor/10.00").param("pageNumber", "3").param("pageSize", "2").header("Authorization", auth))
+         .andExpect(status().isOk())
+         .andExpect(jsonPath("$.content.length()").value(1))
+         .andExpect(jsonPath("$.content[0].descricao").value("Gasto 1"));
+
+      mvc.perform(get("/gasto/id-categoria/" + idCategoria).param("pageSize", "3").header("Authorization", auth))
+         .andExpect(status().isOk())
+         .andExpect(jsonPath("$.content.length()").value(3))
+         .andExpect(jsonPath("$.totalPages").value(2));
+   }
+
+   @Test
+   void listar_comParametrosInvalidos_deveRetornar400NasTresRotas() throws Exception {
+      String auth = autenticar("arthur@email.com");
+      String idCategoria = criarCategoria(auth, "Mercado");
+
+      for (String rota : new String[]{"/gasto", "/gasto/valor/10.00", "/gasto/id-categoria/" + idCategoria}) {
+         mvc.perform(get(rota).param("pageNumber", "0").header("Authorization", auth))
+            .andExpect(status().isBadRequest());
+         mvc.perform(get(rota).param("pageSize", "51").header("Authorization", auth))
+            .andExpect(status().isBadRequest());
+      }
+   }
+
+   @Test
    void fluxoFeliz_criarBuscarListarEditarEExcluir() throws Exception {
       String auth = autenticar("arthur@email.com");
       String idCategoria = criarCategoria(auth, "Mercado");

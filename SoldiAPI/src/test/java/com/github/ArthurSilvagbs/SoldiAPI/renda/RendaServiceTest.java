@@ -1,6 +1,7 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
@@ -108,15 +109,26 @@ class RendaServiceTest {
    // ---------- listarRendas ----------
 
    @Test
-   void listarRendas_devePedirPrimeiraPaginaOrdenadaPorValor() {
+   void listarRendas_semParametros_devePedirPrimeiraPaginaComTamanhoPadrao() {
       Pageable pg = PageRequest.of(0, 20, Sort.by("valorLiquido").descending());
       when(repository.findByIdUser(idUser, pg)).thenReturn(
          new PageImpl<>(List.of(novaRenda("Salario", "3500.00"), novaRenda("Freela", "800.00"))));
 
-      Page<RendaResponseDTO> response = service.listarRendas(userData);
+      Page<RendaResponseDTO> response = service.listarRendas(new PaginacaoDTO(null, null), userData);
 
       assertThat(response.getContent()).extracting(RendaResponseDTO::nome)
          .containsExactly("Salario", "Freela");
+   }
+
+   @Test
+   void listarRendas_comPaginaETamanho_deveConverterPaginaParaIndiceZero() {
+      Pageable pg = PageRequest.of(1, 10, Sort.by("valorLiquido").descending());
+      when(repository.findByIdUser(idUser, pg)).thenReturn(new PageImpl<>(List.of(novaRenda("Freela", "800.00"))));
+
+      Page<RendaResponseDTO> response = service.listarRendas(new PaginacaoDTO(2, 10), userData);
+
+      assertThat(response.getContent()).extracting(RendaResponseDTO::nome).containsExactly("Freela");
+      verify(repository).findByIdUser(idUser, pg);
    }
 
    // ---------- somaRendaMesAtual ----------

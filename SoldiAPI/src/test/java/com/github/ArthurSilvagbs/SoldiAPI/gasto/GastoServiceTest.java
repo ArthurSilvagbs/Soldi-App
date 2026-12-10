@@ -8,6 +8,7 @@ import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorCategoriaDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.gasto.dtos.GastoUpdateDTO;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
 import org.junit.jupiter.api.Test;
@@ -162,7 +163,7 @@ class GastoServiceTest {
       Gasto gasto = new Gasto(idUser, UUID.randomUUID(), "Mercado", valor, LocalDate.of(2026, 1, 10));
       when(repository.findByValorAndIdUser(valor, idUser, pg)).thenReturn(new PageImpl<>(List.of(gasto)));
 
-      Page<GastoResponseDTO> response = service.buscarGastoPorValor(valor, userData);
+      Page<GastoResponseDTO> response = service.buscarGastoPorValor(valor, new PaginacaoDTO(null, null), userData);
 
       assertThat(response.getTotalElements()).isEqualTo(1);
       assertThat(response.getContent()).extracting(GastoResponseDTO::valor).containsExactly(valor);
@@ -176,10 +177,22 @@ class GastoServiceTest {
       Gasto gastoB = new Gasto(idUser, UUID.randomUUID(), "Lazer", new BigDecimal("80.00"), LocalDate.of(2026, 1, 5));
       when(repository.findByIdUser(idUser, pg)).thenReturn(new PageImpl<>(List.of(gastoA, gastoB)));
 
-      Page<GastoResponseDTO> response = service.buscarTodosOsGastos(userData);
+      Page<GastoResponseDTO> response = service.buscarTodosOsGastos(new PaginacaoDTO(null, null), userData);
 
       assertThat(response.getContent()).extracting(GastoResponseDTO::descricao)
          .containsExactly("Mercado", "Lazer");
+   }
+
+   @Test
+   void buscarTodosOsGastos_comPaginaETamanho_deveConverterPaginaParaIndiceZero() {
+      Pageable pgPedido = PageRequest.of(2, 5, Sort.by("data").descending());
+      Gasto gasto = new Gasto(idUser, UUID.randomUUID(), "Lazer", new BigDecimal("80.00"), LocalDate.of(2026, 1, 5));
+      when(repository.findByIdUser(idUser, pgPedido)).thenReturn(new PageImpl<>(List.of(gasto)));
+
+      Page<GastoResponseDTO> response = service.buscarTodosOsGastos(new PaginacaoDTO(3, 5), userData);
+
+      assertThat(response.getContent()).extracting(GastoResponseDTO::descricao).containsExactly("Lazer");
+      verify(repository).findByIdUser(idUser, pgPedido);
    }
 
    // ---------- totalPorCategoriaNoPeriodo ----------
@@ -282,7 +295,7 @@ class GastoServiceTest {
       when(categoriaService.verificarSeCategoriaExiste(idCategoria, userData)).thenReturn(true);
       when(repository.findByIdCategoriaAndIdUser(idCategoria, idUser, pg)).thenReturn(new PageImpl<>(List.of(gasto)));
 
-      Page<GastoResponseDTO> response = service.buscarTodosOsGastosPorCategoria(idCategoria, userData);
+      Page<GastoResponseDTO> response = service.buscarTodosOsGastosPorCategoria(idCategoria, new PaginacaoDTO(null, null), userData);
 
       assertThat(response.getContent()).extracting(GastoResponseDTO::idCategoria).containsExactly(idCategoria);
    }
@@ -292,7 +305,7 @@ class GastoServiceTest {
       UUID idCategoria = UUID.randomUUID();
       when(categoriaService.verificarSeCategoriaExiste(idCategoria, userData)).thenReturn(false);
 
-      assertThatThrownBy(() -> service.buscarTodosOsGastosPorCategoria(idCategoria, userData))
+      assertThatThrownBy(() -> service.buscarTodosOsGastosPorCategoria(idCategoria, new PaginacaoDTO(null, null), userData))
          .isInstanceOf(EntidadeNaoEncontradaException.class);
 
       verify(repository, never()).findByIdCategoriaAndIdUser(any(), any(), any());

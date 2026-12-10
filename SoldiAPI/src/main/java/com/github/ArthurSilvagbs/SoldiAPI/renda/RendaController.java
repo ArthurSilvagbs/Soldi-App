@@ -1,6 +1,7 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.dtos.ErrorResponse;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaUpdateDTO;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -129,7 +131,7 @@ public class RendaController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    @Operation(summary = "Listar rendas", description = "Retorna a primeira página, com até 20 rendas do usuário autenticado, ordenadas pelo valor líquido decrescente.")
+    @Operation(summary = "Listar rendas", description = "Retorna uma página de rendas do usuário autenticado, ordenadas pelo valor líquido decrescente. Use pageNumber (começa em 1, padrão 1) e pageSize (1 a 50, padrão 20).")
     @ApiResponses({
         @ApiResponse(
             responseCode = "200",
@@ -144,9 +146,10 @@ public class RendaController {
     })
     @GetMapping
     public ResponseEntity<Page<RendaResponseDTO>> listarRendas(
+            @ParameterObject @Valid PaginacaoDTO paginacao,
             @AuthenticationPrincipal JWTUserData userData
     ) {
-        Page<RendaResponseDTO> response = service.listarRendas(userData);
+        Page<RendaResponseDTO> response = service.listarRendas(paginacao, userData);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
