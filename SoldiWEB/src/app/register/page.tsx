@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TelaAcesso } from "@/components/acesso";
-import { Campo, Enviar } from "@/components/campo";
+import { Campo, CampoSenha, Enviar } from "@/components/campo";
 import { ContextoDeErros, useEnvio } from "@/components/envio";
 import { register } from "@/lib/api";
 
@@ -36,7 +36,7 @@ export default function RegisterPage() {
         <form onSubmit={aoEnviar} noValidate className="mt-6 space-y-4">
           <Campo rotulo="Nome" name="nome" autoComplete="name" maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
           <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" maxLength={75} placeholder="voce@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Campo rotulo="Senha" name="senha" type="password" autoComplete="new-password" minLength={8} maxLength={72} placeholder="Mínimo de 8 caracteres" value={senha} onChange={(e) => setSenha(e.target.value)} />
+          <CampoSenha rotulo="Senha" name="senha" autoComplete="new-password" minLength={8} maxLength={72} placeholder="Mínimo de 8 caracteres" value={senha} onChange={(e) => setSenha(e.target.value)} />
           <Enviar enviando={enviando} erro={erro}>
             Criar conta
           </Enviar>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TelaAcesso } from "@/components/acesso";
-import { Campo, Enviar } from "@/components/campo";
+import { Campo, CampoSenha, Enviar } from "@/components/campo";
 import { ContextoDeErros, useEnvio } from "@/components/envio";
 import { login } from "@/lib/api";
 
@@ -33,7 +33,7 @@ export default function LoginPage() {
       <ContextoDeErros.Provider value={{ erros, limpar }}>
         <form onSubmit={aoEnviar} noValidate className="mt-6 space-y-4">
           <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+          <CampoSenha rotulo="Senha" name="senha" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
           <Enviar enviando={enviando} erro={erro}>
             Entrar
           </Enviar>

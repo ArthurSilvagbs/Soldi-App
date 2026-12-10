@@ -1,4 +1,4 @@
-import { useContext, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useContext, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { MESES_POR_EXTENSO } from "@/app/dash/formatar";
 import { Icone } from "@/app/dash/icones";
 import { ContextoDeErros } from "./envio";
@@ -30,7 +30,7 @@ function MensagemDoCampo({ id, erro }: { id: string; erro?: string }) {
 }
 
 /** Campo de formulário: todo cadastro usa isso, um rótulo por cima do input. */
-export function Campo({ rotulo, onChange, ...input }: { rotulo: string } & InputHTMLAttributes<HTMLInputElement>) {
+export function Campo({ rotulo, adorno, onChange, ...input }: { rotulo: string; adorno?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   const { erro, limparErro } = useErroDoCampo(input.name);
 
@@ -38,20 +38,45 @@ export function Campo({ rotulo, onChange, ...input }: { rotulo: string } & Input
     <div>
       <label className="block text-[13px] font-medium">
         {rotulo}
-        <input
-          {...input}
-          required
-          aria-invalid={erro ? true : undefined}
-          aria-describedby={erro ? id : undefined}
-          onChange={(e) => {
-            limparErro();
-            onChange?.(e);
-          }}
-          className={`${ESTILO_INPUT} ${erro ? BORDA_ERRO : BORDA_NORMAL}`}
-        />
+        <span className="relative block">
+          <input
+            {...input}
+            required
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? id : undefined}
+            onChange={(e) => {
+              limparErro();
+              onChange?.(e);
+            }}
+            className={`${ESTILO_INPUT} ${erro ? BORDA_ERRO : BORDA_NORMAL} ${adorno ? "pr-12" : ""}`}
+          />
+          {adorno}
+        </span>
       </label>
       <MensagemDoCampo id={id} erro={erro} />
     </div>
+  );
+}
+
+export function CampoSenha(props: { rotulo: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const [visivel, setVisivel] = useState(false);
+
+  return (
+    <Campo
+      {...props}
+      type={visivel ? "text" : "password"}
+      adorno={
+        <button
+          type="button"
+          onClick={() => setVisivel((atual) => !atual)}
+          aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
+          aria-pressed={visivel}
+          className="absolute top-1/2 right-2 mt-[3px] grid size-8 -translate-y-1/2 place-items-center rounded-lg text-(--apagado) hover:text-(--texto) focus-visible:ring-3 focus-visible:ring-(--destaque-fundo)"
+        >
+          <Icone nome={visivel ? "olhoRiscado" : "olho"} />
+        </button>
+      }
+    />
   );
 }
 

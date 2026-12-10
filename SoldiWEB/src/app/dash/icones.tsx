@@ -12,6 +12,9 @@ const caminhos = {
   lapis: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
   lixeira: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   fechar: "M6 6l12 12M18 6L6 18",
+  olho: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 100 6 3 3 0 000-6z",
+  olhoRiscado:
+    "M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24M1 1l22 22",
 };
 
 export function Icone({ nome }: { nome: keyof typeof caminhos }) {
