@@ -1,6 +1,8 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
+import com.github.ArthurSilvagbs.SoldiAPI.exceptions.ValorInvalidoException;
+import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.RendaCLT;
 import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
@@ -73,6 +75,11 @@ public class RendaService {
    public RendaResponseDTO editarRenda(RendaUpdateDTO dto, UUID idRenda, JWTUserData userData) {
       Renda renda = repository.findByIdRendaAndIdUser(idRenda, userData.idUsuario())
          .orElseThrow(() -> new EntidadeNaoEncontradaException("Renda não encontrada."));
+
+      // O líquido da CLT é calculado. Editar por aqui deixaria o valor diferente dos descontos.
+      if (renda instanceof RendaCLT) {
+         throw new ValorInvalidoException("Renda CLT deve ser editada em /renda/clt.");
+      }
 
       if (dto.valorLiquido().compareTo(BigDecimal.ZERO) <= 0) {
          throw new IllegalArgumentException("O valor inserido não pode ser menor que 0 (zero).");

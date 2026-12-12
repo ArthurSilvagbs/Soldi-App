@@ -1,5 +1,6 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
+import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.RendaCLT;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
 import org.springframework.stereotype.Component;
@@ -27,7 +28,8 @@ public class RendaMapper {
          renda.getDescricao(),
          renda.getValorLiquido(),
          renda.getMesReferencia(),
-         renda.getCreatedAt()
+         renda.getCreatedAt(),
+         renda instanceof RendaCLT ? "CLT" : "GENERICA"
       );
    }
 

@@ -18,6 +18,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
+@Inheritance(strategy = InheritanceType.JOINED)
 public class Renda {
 
    @Id
