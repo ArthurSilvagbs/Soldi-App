@@ -1,7 +1,7 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -16,8 +16,10 @@ import java.util.UUID;
 @Entity
 @Table(name = "renda")
 @NoArgsConstructor
-@AllArgsConstructor
 @Getter
+@Inheritance(strategy = InheritanceType.JOINED)
+@DiscriminatorColumn(name = "tipo", discriminatorType = DiscriminatorType.STRING, length = 20)
+@DiscriminatorValue("GENERICA")
 public class Renda {
 
    @Id
@@ -35,7 +37,7 @@ public class Renda {
    @Column(name = "descricao")
    private String descricao;
 
-   @Setter
+   @Setter(AccessLevel.PROTECTED)
    @Column(name = "valor_liquido", precision = 19, scale = 2, nullable = false)
    private BigDecimal valorLiquido;
 
@@ -63,6 +65,18 @@ public class Renda {
         this.descricao = descricao;
         this.valorLiquido = valorLiquido;
         this.mesReferencia = mesReferencia;
+    }
+
+    public void alterarValorLiquido(BigDecimal valorLiquido) {
+        this.valorLiquido = valorLiquido;
+        recalcular();
+    }
+
+    /**
+     * Recalcula o total gravado em {@code valor_liquido}. Na renda genérica o valor é informado
+     * diretamente, então não há nada a recalcular; os tipos derivados sobrescrevem este método.
+     */
+    protected void recalcular() {
     }
 
 }

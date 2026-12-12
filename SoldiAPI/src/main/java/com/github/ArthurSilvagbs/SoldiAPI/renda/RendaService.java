@@ -80,7 +80,7 @@ public class RendaService {
 
       renda.setNome(dto.nome());
       renda.setDescricao(dto.descricao());
-      renda.setValorLiquido(dto.valorLiquido());
+      renda.alterarValorLiquido(dto.valorLiquido());
       renda.setMesReferencia(dto.mesReferencia().withDayOfMonth(1));
 
       repository.saveAndFlush(renda);
