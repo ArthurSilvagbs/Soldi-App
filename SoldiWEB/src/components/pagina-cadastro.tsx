@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CARTAO } from "@/app/dash/cartoes";
 import { Icone } from "@/app/dash/icones";
+import { TAMANHO_PADRAO, type Pagina } from "@/lib/pagina";
 import { Aviso } from "./aviso";
 import { mensagemDeErro } from "@/lib/erros";
 import { ErroComRetentativa } from "./erro-com-retentativa";
 import { FormModal } from "./form-modal";
+import { Paginacao } from "./paginacao";
 import { Tabela, type Coluna } from "./tabela";
 
 const BOTAO_ICONE = "grid size-9 place-items-center rounded-lg hover:bg-(--destaque-fundo)";
@@ -24,7 +26,9 @@ type Props<T> = {
   textoVazio: string;
   tituloExclusao: string;
   colunas: Coluna<T>[];
-  listar: () => Promise<T[]>;
+  listar: (pagina: number, tamanho: number) => Promise<Pagina<T>>;
+  /** Mostra a barra de página e tamanho; sem ela, a lista vem inteira (como as categorias). */
+  paginado?: boolean;
   excluir: (item: T) => Promise<unknown>;
   chave: (item: T) => string;
   nomeDe: (item: T) => string;
@@ -33,36 +37,56 @@ type Props<T> = {
 
 /** Tela de cadastro: cabeçalho com botão de novo, tabela e os modais de cadastrar, editar e excluir. */
 export function PaginaCadastro<T>(props: Props<T>) {
-  const { colunas, listar, excluir, chave, nomeDe, formulario } = props;
-  const [itens, setItens] = useState<T[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const { colunas, listar, paginado, excluir, chave, nomeDe, formulario } = props;
+  const [dados, setDados] = useState<Pagina<T> | null>(null);
+  const [pagina, setPagina] = useState(1);
+  const [tamanho, setTamanho] = useState(TAMANHO_PADRAO);
+  // Sobe a cada salvar, excluir ou tentar de novo, para o effect buscar outra vez.
+  const [recarga, setRecarga] = useState(0);
+  const [buscaDosDados, setBuscaDosDados] = useState("");
   const [erroLista, setErroLista] = useState("");
   const [cadastrando, setCadastrando] = useState(false);
   const [emEdicao, setEmEdicao] = useState<T | null>(null);
   const [emExclusao, setEmExclusao] = useState<T | null>(null);
   const [aviso, setAviso] = useState<{ texto: string } | null>(null);
   const esconderAviso = useCallback(() => setAviso(null), []);
+  const busca = `${pagina}-${tamanho}-${recarga}`;
 
-  const buscar = () =>
-    listar()
-      .then((lista) => {
-        setItens(lista);
+  useEffect(() => {
+    // Ignora a resposta atrasada de uma página que já mudou.
+    let valendo = true;
+    listar(pagina, tamanho)
+      .then((resposta) => {
+        if (!valendo) return;
+        // Excluiu o último item da última página: volta uma, em vez de mostrar página vazia.
+        if (resposta.itens.length === 0 && pagina > 1) {
+          setPagina(Math.min(pagina - 1, Math.max(resposta.totalPaginas, 1)));
+          return;
+        }
+        setDados(resposta);
+        setBuscaDosDados(`${pagina}-${tamanho}-${recarga}`);
         setErroLista("");
       })
-      .catch((falha) => setErroLista(mensagemDeErro(falha)))
-      .finally(() => setCarregando(false));
+      .catch((falha) => valendo && setErroLista(mensagemDeErro(falha)));
+    return () => {
+      valendo = false;
+    };
+  }, [listar, pagina, tamanho, recarga]);
 
   /** Depois de salvar ou excluir: avisa e recarrega a tabela. */
   const concluir = (texto: string) => () => {
     setAviso({ texto });
-    buscar();
+    setRecarga((atual) => atual + 1);
   };
 
-  useEffect(() => {
-    buscar();
-    // Só na primeira abertura; depois, quem salva ou exclui chama buscar().
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  function mudarTamanho(novoTamanho: number) {
+    setTamanho(novoTamanho);
+    setPagina(1);
+  }
+
+  const itens = dados?.itens ?? [];
+  const carregando = dados === null && !erroLista;
+  const atualizando = dados !== null && buscaDosDados !== busca;
 
   return (
     <>
@@ -90,14 +114,14 @@ export function PaginaCadastro<T>(props: Props<T>) {
             className="mt-4"
             mensagem={erroLista}
             aoTentar={() => {
-              setCarregando(true);
-              buscar();
+              setErroLista("");
+              setRecarga((atual) => atual + 1);
             }}
           />
         ) : itens.length === 0 ? (
           <p className="mt-4 text-[13px] text-(--apagado)">{props.textoVazio}</p>
         ) : (
-          <div className="mt-3">
+          <div className={`mt-3 transition-opacity ${atualizando ? "opacity-60" : ""}`} aria-busy={atualizando}>
             <Tabela
               colunas={colunas}
               itens={itens}
@@ -125,6 +149,9 @@ export function PaginaCadastro<T>(props: Props<T>) {
                 </>
               )}
             />
+            {paginado && dados && (
+              <Paginacao pagina={dados} tamanho={tamanho} aoMudarPagina={setPagina} aoMudarTamanho={mudarTamanho} />
+            )}
           </div>
         )}
       </section>

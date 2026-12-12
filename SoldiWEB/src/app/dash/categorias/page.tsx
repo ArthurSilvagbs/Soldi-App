@@ -6,6 +6,7 @@ import { FormModal } from "@/components/form-modal";
 import { PaginaCadastro } from "@/components/pagina-cadastro";
 import type { Coluna } from "@/components/tabela";
 import { categoriaDeleteById, categoriaGetAll, categoriaPost, categoriaPutById } from "@/lib/api";
+import { paginaUnica } from "@/lib/pagina";
 import type { Categoria } from "../tipos";
 
 const COLUNAS: Coluna<Categoria>[] = [{ titulo: "Nome", valor: (categoria) => categoria.nome }];
@@ -13,7 +14,7 @@ const COLUNAS: Coluna<Categoria>[] = [{ titulo: "Nome", valor: (categoria) => ca
 /** A API não garante ordem: sem isso, a categoria editada pula de lugar. */
 async function listarCategorias() {
   const lista: Categoria[] = await categoriaGetAll();
-  return lista.toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return paginaUnica(lista.toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR")));
 }
 
 export default function CategoriasPage() {
