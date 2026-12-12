@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  relatorioDespesasAnualPorCategoria,
-  relatorioDespesasMesAtual,
-  relatorioDespesasPorCategoria,
-  relatorioEvolucaoAnual,
-  relatorioReceitasMesAtual,
-} from "@/lib/api";
+import { relatorioDespesasAnualPorCategoria, relatorioDespesasPorCategoria, relatorioEvolucaoAnual } from "@/lib/api";
 import { ErroComRetentativa } from "@/components/erro-com-retentativa";
 import { Sobra, Total } from "./cartoes";
 import { FiltroPeriodo } from "./filtro-periodo";
@@ -26,19 +20,19 @@ export default function DashPage() {
   const [ano, setAno] = useState(anoAtual);
 
   // Um espaço da tela para cada endpoint de /relatorio.
-  const despesas = useDados<{ valor: number }>(relatorioDespesasMesAtual);
-  const receitas = useDados<{ valor: number }>(relatorioReceitasMesAtual);
   const doMes = useDados<DespesaPorCategoria[]>(useCallback(() => relatorioDespesasPorCategoria(mes, ano), [mes, ano]));
   const doAno = useDados<DespesaPorCategoria[]>(useCallback(() => relatorioDespesasAnualPorCategoria(ano), [ano]));
   const evolucao = useDados<EvolucaoMensal[]>(useCallback(() => relatorioEvolucaoAnual(ano), [ano]));
-  // As miniaturas dos cartões são sempre do ano atual, qualquer que seja o filtro.
-  const evolucaoAtual = useDados<EvolucaoMensal[]>(useCallback(() => relatorioEvolucaoAnual(anoAtual), [anoAtual]));
 
-  const buscas = [despesas, receitas, doMes, doAno, evolucao, evolucaoAtual];
+  const buscas = [doMes, doAno, evolucao];
   const erro = buscas.find((busca) => busca.erro)?.erro;
   const carregando = buscas.some((busca) => !busca.dados);
-  const historico = evolucaoAtual.dados?.slice(0, mesAtual) ?? [];
-  const periodoAtual = `${MESES_POR_EXTENSO[mesAtual - 1].toLowerCase()} de ${anoAtual}`;
+  // Os cartões mensais seguem o filtro: o total do mês escolhido sai da evolução do ano, e a miniatura vai de janeiro até ele.
+  const historico = evolucao.dados?.filter((m) => m.mes <= mes) ?? [];
+  const doPeriodo = historico.find((m) => m.mes === mes);
+  const renda = doPeriodo?.receitas ?? 0;
+  const gastos = doPeriodo?.despesas ?? 0;
+  const periodo = `${MESES_POR_EXTENSO[mes - 1].toLowerCase()} de ${ano}`;
   const cores = coresDasCategorias(doAno.dados ?? []);
 
   return (
@@ -63,12 +57,12 @@ export default function DashPage() {
       ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-12 [&>section]:xl:col-span-3">
           <div className="grid sm:col-span-2 xl:col-span-6">
-            <Sobra renda={receitas.dados?.valor ?? 0} gastos={despesas.dados?.valor ?? 0} periodo={periodoAtual} />
+            <Sobra renda={renda} gastos={gastos} periodo={periodo} />
           </div>
           <Total
             rotulo="Renda do mês"
-            valor={receitas.dados?.valor ?? 0}
-            periodo={periodoAtual}
+            valor={renda}
+            periodo={periodo}
             cor="var(--renda)"
             historico={historico.map((m) => m.receitas)}
             subirEhBom
@@ -78,8 +72,8 @@ export default function DashPage() {
           </Total>
           <Total
             rotulo="Gastos do mês"
-            valor={despesas.dados?.valor ?? 0}
-            periodo={periodoAtual}
+            valor={gastos}
+            periodo={periodo}
             cor="var(--gasto)"
             historico={historico.map((m) => m.despesas)}
             subirEhBom={false}
