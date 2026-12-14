@@ -1,4 +1,4 @@
-import type { Gasto, Renda } from "@/app/dash/tipos";
+import type { Gasto, Renda, RendaCLT } from "@/app/dash/tipos";
 import { criarErroDaApi, ErroDeRede, ErroDeSessao } from "./erros";
 import { paginaDaApi } from "./pagina";
 
@@ -276,6 +276,66 @@ export async function rendaDeleteById(id: string) {
     if (!response.ok) {
         throw await erroDaApi(response, "Não foi possível excluir a renda. Tente de novo.");
     }
+}
+
+//===== RENDA CLT =====
+
+// A exclusão de uma renda CLT é a mesma da renda comum (rendaDeleteById).
+type DadosRendaCLT = {
+    nome: string;
+    descricao: string;
+    mesReferencia: string;
+    salarioBruto: number;
+    bonus: number;
+    valeRefeicao: number;
+    valeTransporte: number;
+    outraAjudaDeCusto: number;
+    outrosDescontos: number;
+};
+
+export async function rendaCltPost(dados: DadosRendaCLT) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/renda/clt`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível cadastrar a renda. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function rendaCltGetById(id: string): Promise<RendaCLT> {
+
+    const response = await fetchAutenticado(`${URL_BASE}/renda/clt/id-renda/${id}`);
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível carregar a renda.");
+    }
+
+    return await response.json();
+}
+
+export async function rendaCltPutById(id: string, dados: DadosRendaCLT) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/renda/clt/id-renda/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível salvar a renda. Tente de novo.");
+    }
+
+    return await response.json();
 }
 
 //===== GASTO =====

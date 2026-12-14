@@ -30,7 +30,13 @@ function MensagemDoCampo({ id, erro }: { id: string; erro?: string }) {
 }
 
 /** Campo de formulário: todo cadastro usa isso, um rótulo por cima do input. */
-export function Campo({ rotulo, adorno, onChange, ...input }: { rotulo: string; adorno?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+export function Campo({
+  rotulo,
+  adorno,
+  opcional,
+  onChange,
+  ...input
+}: { rotulo: string; adorno?: ReactNode; opcional?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   const { erro, limparErro } = useErroDoCampo(input.name);
 
@@ -41,7 +47,7 @@ export function Campo({ rotulo, adorno, onChange, ...input }: { rotulo: string; 
         <span className="relative block">
           <input
             {...input}
-            required
+            required={!opcional}
             aria-invalid={erro ? true : undefined}
             aria-describedby={erro ? id : undefined}
             onChange={(e) => {
@@ -89,14 +95,16 @@ type PropsReais = {
   /** Em centavos; 0 deixa o campo vazio. */
   centavos: number;
   aoMudar: (centavos: number) => void;
+  opcional?: boolean;
 };
 
 /** Valor em reais: os dígitos entram pela direita, como em caixa eletrônico (1, 2, 3 vira 1,23). */
-export function CampoReais({ rotulo, nome, centavos, aoMudar }: PropsReais) {
+export function CampoReais({ rotulo, nome, centavos, aoMudar, opcional }: PropsReais) {
   return (
     <Campo
       rotulo={rotulo}
       name={nome}
+      opcional={opcional}
       inputMode="numeric"
       placeholder="0,00"
       value={centavos ? doisDecimais.format(centavos / 100) : ""}
