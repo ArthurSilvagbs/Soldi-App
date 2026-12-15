@@ -17,7 +17,7 @@ class RendaMapperTest {
    @Test
    void mapearParaRenda_deveCopiarCamposEAjustarMesParaODiaUm() {
       UUID idUser = UUID.randomUUID();
-      RendaCreateDTO dto = new RendaCreateDTO("Salario", "Salario liquido", new BigDecimal("3500.50"), LocalDate.of(2026, 1, 31));
+      RendaCreateDTO dto = new RendaCreateDTO("Salario", "Salario liquido", new BigDecimal("3500.50"), LocalDate.of(2026, 1, 31), null);
 
       Renda renda = mapper.mapearParaRenda(idUser, dto);
 
@@ -31,7 +31,7 @@ class RendaMapperTest {
    @Test
    void mapearParaResponse_deveCopiarCampos() {
       UUID idUser = UUID.randomUUID();
-      Renda renda = new Renda(idUser, "Freela", "Projeto", new BigDecimal("800.00"), LocalDate.of(2026, 2, 1));
+      Renda renda = new Renda(idUser, "Freela", "Projeto", new BigDecimal("800.00"), LocalDate.of(2026, 2, 1), null);
 
       RendaResponseDTO response = mapper.mapearParaResponse(renda);
 

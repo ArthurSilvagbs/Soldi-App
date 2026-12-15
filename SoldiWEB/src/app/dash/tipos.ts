@@ -4,7 +4,42 @@ export type Categoria = { idCategoria: string; nome: string };
 
 export type Gasto = { idGasto: string; idCategoria: string; descricao: string; valor: number; data: string };
 
-export type Renda = { idRenda: string; nome: string; descricao: string; valorLiquido: number; mesReferencia: string };
+export type Renda = {
+  idRenda: string;
+  nome: string;
+  descricao: string;
+  valorLiquido: number;
+  mesReferencia: string;
+  mesFim: string | null;
+  tipo: "GENERICA" | "CLT";
+};
+
+/** Detalhe da renda CLT. INSS, IRRF, desconto de vale-transporte e líquido são calculados pela API. */
+export type RendaCLT = {
+  idRenda: string;
+  nome: string;
+  descricao: string;
+  mesReferencia: string;
+  mesFim: string | null;
+  salarioBruto: number;
+  bonus: number;
+  valeRefeicaoDia: number;
+  valeTransporteDia: number;
+  mesCalculo: string;
+  diasUteis: number;
+  valeRefeicaoNoMes: number;
+  valeTransporteNoMes: number;
+  valeRefeicaoAutomatico: number;
+  valeTransporteAutomatico: number;
+  ajusteValeRefeicao: number | null;
+  ajusteValeTransporte: number | null;
+  outraAjudaDeCusto: number;
+  outrosDescontos: number;
+  inss: number;
+  irrf: number;
+  descontoValeTransporte: number;
+  valorLiquido: number;
+};
 
 export type EvolucaoMensal = { mes: number; receitas: number; despesas: number; saldo: number };
 

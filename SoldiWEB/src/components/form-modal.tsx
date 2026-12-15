@@ -18,7 +18,6 @@ type Props = {
   children: ReactNode;
 };
 
-/** Padrão de todo formulário em modal: título, subtítulo, campos (um por linha) e os botões. */
 export function FormModal({ titulo, subtitulo, acao, perigo, enviar, aoConcluir, aoFechar, children }: Props) {
   const { erro, erros, enviando, aoEnviar, limpar } = useEnvio(enviar, () => {
     aoConcluir();
@@ -26,12 +25,16 @@ export function FormModal({ titulo, subtitulo, acao, perigo, enviar, aoConcluir,
   });
 
   return (
-    <Modal titulo={titulo} subtitulo={subtitulo} aoFechar={aoFechar}>
+    <Modal titulo={titulo} subtitulo={subtitulo} estreito={perigo} aoFechar={aoFechar}>
       <ContextoDeErros.Provider value={{ erros, limpar }}>
-        <form onSubmit={aoEnviar} noValidate className="space-y-4">
+        <form onSubmit={aoEnviar} noValidate className="grid gap-4 sm:grid-cols-2">
           {children}
-          {erro && <MensagemDeErro>{erro}</MensagemDeErro>}
-          <div className="flex justify-end gap-3 pt-1">
+          {erro && (
+            <div className="sm:col-span-2">
+              <MensagemDeErro>{erro}</MensagemDeErro>
+            </div>
+          )}
+          <div className="flex justify-end gap-3 pt-1 sm:col-span-2">
             <button type="button" onClick={aoFechar} className={BOTAO_CANCELAR}>
               Cancelar
             </button>

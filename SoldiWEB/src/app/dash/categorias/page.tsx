@@ -24,7 +24,7 @@ export default function CategoriasPage() {
       descricao="Organize seus gastos por categoria."
       tituloLista="Suas categorias"
       textoNovo="Nova categoria"
-      textoVazio="Nenhuma categoria cadastrada ainda."
+      textoVazio="Nenhuma categoria cadastrada."
       tituloExclusao="Excluir categoria"
       colunas={COLUNAS}
       listar={listarCategorias}
@@ -44,13 +44,15 @@ function FormCategoria({ item, aoConcluir, aoFechar }: PropsForm) {
   return (
     <FormModal
       titulo={item ? "Editar categoria" : "Cadastrar categoria"}
-      subtitulo={item ? "Altere o nome da categoria." : "Dê um nome para agrupar seus gastos."}
+      subtitulo={item ? "Atualize o nome da categoria." : "Informe o nome da categoria."}
       acao={item ? "Salvar" : "Cadastrar"}
       enviar={() => (item ? categoriaPutById(item.idCategoria, nome) : categoriaPost(nome))}
       aoConcluir={aoConcluir}
       aoFechar={aoFechar}
     >
-      <Campo rotulo="Nome" name="nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
+      <div className="sm:col-span-2">
+        <Campo rotulo="Nome" name="nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
+      </div>
     </FormModal>
   );
 }

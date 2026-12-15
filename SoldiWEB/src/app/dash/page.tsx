@@ -40,7 +40,7 @@ export default function DashPage() {
       <header className="surgir flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Visão geral</h1>
-          <p className="mt-2 text-[15px] text-(--apagado)">Sua renda e seus gastos em um só lugar.</p>
+          <p className="mt-2 text-[15px] text-(--apagado)">Resumo da sua renda e dos seus gastos.</p>
         </div>
         <FiltroPeriodo mes={mes} ano={ano} anoAtual={anoAtual} aoMudarMes={setMes} aoMudarAno={setAno} />
       </header>

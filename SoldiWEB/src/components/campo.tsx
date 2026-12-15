@@ -4,7 +4,7 @@ import { Icone } from "@/app/dash/icones";
 import { ContextoDeErros } from "./envio";
 
 const ESTILO_INPUT =
-  "mt-1.5 block w-full rounded-xl border bg-(--suave) px-3.5 py-2.5 text-sm font-normal outline-none placeholder:text-(--apagado) focus:border-(--destaque) focus:ring-3 focus:ring-(--destaque-fundo)";
+  "mt-1.5 block w-full rounded-lg border bg-(--suave) px-3.5 py-2.5 text-sm font-normal outline-none placeholder:text-(--apagado) focus:border-(--destaque) focus:ring-3 focus:ring-(--destaque-fundo)";
 const BORDA_NORMAL = "border-(--linha)";
 const BORDA_ERRO = "border-(--ruim)";
 
@@ -30,30 +30,45 @@ function MensagemDoCampo({ id, erro }: { id: string; erro?: string }) {
 }
 
 /** Campo de formulário: todo cadastro usa isso, um rótulo por cima do input. */
-export function Campo({ rotulo, adorno, onChange, ...input }: { rotulo: string; adorno?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+export function Campo({
+  rotulo,
+  adorno,
+  opcional,
+  dica,
+  prefixo,
+  onChange,
+  ...input
+}: { rotulo: string; adorno?: ReactNode; opcional?: boolean; dica?: string; prefixo?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   const { erro, limparErro } = useErroDoCampo(input.name);
+  const textoAbaixo = dica ?? (opcional ? "Opcional" : undefined);
 
   return (
     <div>
       <label className="block text-[13px] font-medium">
         {rotulo}
         <span className="relative block">
+          {prefixo && (
+            <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-(--apagado)">
+              {prefixo}
+            </span>
+          )}
           <input
             {...input}
-            required
+            required={!opcional}
             aria-invalid={erro ? true : undefined}
             aria-describedby={erro ? id : undefined}
             onChange={(e) => {
               limparErro();
               onChange?.(e);
             }}
-            className={`${ESTILO_INPUT} ${erro ? BORDA_ERRO : BORDA_NORMAL} ${adorno ? "pr-12" : ""}`}
+            className={`${ESTILO_INPUT} ${erro ? BORDA_ERRO : BORDA_NORMAL} ${adorno ? "pr-12" : ""} ${prefixo ? "pl-10" : ""}`}
           />
           {adorno}
         </span>
       </label>
       <MensagemDoCampo id={id} erro={erro} />
+      {!erro && textoAbaixo && <p className="mt-1.5 text-[12px] text-(--apagado)">{textoAbaixo}</p>}
     </div>
   );
 }
@@ -89,14 +104,19 @@ type PropsReais = {
   /** Em centavos; 0 deixa o campo vazio. */
   centavos: number;
   aoMudar: (centavos: number) => void;
+  opcional?: boolean;
+  dica?: string;
 };
 
 /** Valor em reais: os dígitos entram pela direita, como em caixa eletrônico (1, 2, 3 vira 1,23). */
-export function CampoReais({ rotulo, nome, centavos, aoMudar }: PropsReais) {
+export function CampoReais({ rotulo, nome, centavos, aoMudar, opcional, dica }: PropsReais) {
   return (
     <Campo
       rotulo={rotulo}
       name={nome}
+      opcional={opcional}
+      dica={dica}
+      prefixo="R$"
       inputMode="numeric"
       placeholder="0,00"
       value={centavos ? doisDecimais.format(centavos / 100) : ""}
@@ -115,15 +135,16 @@ type PropsMesAno = {
   ano: string;
   aoMudarMes: (mes: string) => void;
   aoMudarAno: (ano: string) => void;
+  anosParaFrente?: number;
 };
 
 /** Mês e ano em duas listas lado a lado: o mês ocupa o espaço que sobra. */
-export function CampoMesAno({ rotulo, nome, mes, ano, aoMudarMes, aoMudarAno }: PropsMesAno) {
+export function CampoMesAno({ rotulo, nome, mes, ano, aoMudarMes, aoMudarAno, anosParaFrente = 1 }: PropsMesAno) {
   const id = useId();
   const { erro, limparErro } = useErroDoCampo(nome);
   const anoAtual = new Date().getFullYear();
-  // Do ano que vem até alguns anos atrás; um registro mais antigo mantém o ano dele na lista.
-  const anos = Array.from({ length: ANOS_PARA_TRAS + 2 }, (_, i) => String(anoAtual + 1 - i));
+  // De alguns anos à frente até alguns anos atrás; um registro mais antigo mantém o ano dele na lista.
+  const anos = Array.from({ length: ANOS_PARA_TRAS + anosParaFrente + 1 }, (_, i) => String(anoAtual + anosParaFrente - i));
   if (ano && !anos.includes(ano)) anos.push(ano);
 
   return (

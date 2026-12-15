@@ -169,8 +169,8 @@ export function PaginaCadastro<T>(props: Props<T>) {
           aoConcluir={concluir("Excluído")}
           aoFechar={() => setEmExclusao(null)}
         >
-          <p className="text-sm break-words">
-            Excluir <strong>{nomeDe(emExclusao)}</strong>? Não dá para desfazer.
+          <p className="text-sm break-words sm:col-span-2">
+            Excluir <strong>{nomeDe(emExclusao)}</strong>? Esta ação não pode ser desfeita.
           </p>
         </FormModal>
       )}

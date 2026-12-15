@@ -82,9 +82,49 @@ class RelatorioIntegrationTest extends IntegrationTestBase {
             .header("Authorization", auth)
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
-               {"nome":"Renda","descricao":"Descricao","valorLiquido":%s,"mesReferencia":"%s"}
-               """.formatted(valor, mesReferencia)))
+               {"nome":"Renda","descricao":"Descricao","valorLiquido":%s,"mesReferencia":"%s","mesFim":"%s"}
+               """.formatted(valor, mesReferencia, mesReferencia)))
          .andExpect(status().isCreated());
+   }
+
+   @Test
+   void receitasMesAtual_deveContarRendaSemPrazoAteOUsuarioEncerrar() throws Exception {
+      String auth = autenticar("arthur@email.com");
+      LocalDate inicio = YearMonth.now().minusMonths(6).atDay(1);
+      String resposta = mvc.perform(post("/renda")
+            .header("Authorization", auth)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+               {"nome":"Salario","descricao":"CLT","valorLiquido":3000,"mesReferencia":"%s"}
+               """.formatted(inicio)))
+         .andExpect(status().isCreated())
+         .andReturn().getResponse().getContentAsString();
+      String id = com.jayway.jsonpath.JsonPath.read(resposta, "$.idRenda");
+
+      mvc.perform(get(ROTA_RECEITAS).header("Authorization", auth))
+         .andExpect(jsonPath("$.valor").value(3000.0));
+
+      mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/renda/id-renda/" + id)
+            .header("Authorization", auth)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+               {"nome":"Salario","descricao":"CLT","valorLiquido":3000,"mesReferencia":"%s","mesFim":"%s"}
+               """.formatted(inicio, YearMonth.now().minusMonths(1).atDay(1))))
+         .andExpect(status().isOk());
+
+      mvc.perform(get(ROTA_RECEITAS).header("Authorization", auth))
+         .andExpect(jsonPath("$.valor").value(0));
+   }
+
+   @Test
+   void renda_comMesFimAntesDoInicio_deveSerRecusada() throws Exception {
+      mvc.perform(post("/renda")
+            .header("Authorization", autenticar("arthur@email.com"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+               {"nome":"X","descricao":"X","valorLiquido":1,"mesReferencia":"2026-09-01","mesFim":"2026-08-01"}
+               """))
+         .andExpect(status().isBadRequest());
    }
 
    @Test
