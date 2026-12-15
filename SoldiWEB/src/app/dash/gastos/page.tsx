@@ -43,10 +43,10 @@ export default function GastosPage() {
   return (
     <PaginaCadastro<GastoNaLista>
       titulo="Gastos"
-      descricao="Registre para onde o dinheiro está indo."
+      descricao="Acompanhe e organize suas despesas."
       tituloLista="Seus gastos"
       textoNovo="Novo gasto"
-      textoVazio="Nenhum gasto cadastrado ainda."
+      textoVazio="Nenhum gasto cadastrado."
       tituloExclusao="Excluir gasto"
       colunas={COLUNAS}
       listar={listarGastos}
@@ -87,39 +87,43 @@ function FormGasto({ item, aoConcluir, aoFechar }: PropsForm) {
   return (
     <FormModal
       titulo={item ? "Editar gasto" : "Cadastrar gasto"}
-      subtitulo={item ? "Altere os dados deste gasto." : "Informe o que foi pago e em qual categoria entra."}
+      subtitulo={item ? "Atualize os dados do gasto." : "Informe o valor, a data e a categoria."}
       acao={item ? "Salvar" : "Cadastrar"}
       enviar={salvar}
       aoConcluir={aoConcluir}
       aoFechar={aoFechar}
     >
-      <Campo rotulo="Descrição" name="descricao" autoFocus maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-      <CampoLista rotulo="Categoria" name="idCategoria" vazio="Selecione" value={idCategoria} onChange={(e) => setIdCategoria(e.target.value)}>
-        {categorias?.map((categoria) => (
-          <option key={categoria.idCategoria} value={categoria.idCategoria}>
-            {categoria.nome}
-          </option>
-        ))}
-      </CampoLista>
-      {erroCategorias && (
-        <ErroComRetentativa
-          mensagem={erroCategorias}
-          aoTentar={() => {
-            setErroCategorias("");
-            carregarCategorias();
-          }}
-        />
-      )}
-      {categorias?.length === 0 && (
-        <p className="text-[13px] text-(--apagado)">
-          Você ainda não tem categorias.{" "}
-          <Link href="/dash/categorias" className="font-semibold text-(--destaque-texto) underline">
-            Cadastre uma primeiro
-          </Link>
-          .
-        </p>
-      )}
-      <CampoReais rotulo="Valor (R$)" nome="valor" centavos={centavos} aoMudar={setCentavos} />
+      <div className="sm:col-span-2">
+        <Campo rotulo="Descrição" name="descricao" autoFocus maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      </div>
+      <div className="space-y-4">
+        <CampoLista rotulo="Categoria" name="idCategoria" vazio="Selecione" value={idCategoria} onChange={(e) => setIdCategoria(e.target.value)}>
+          {categorias?.map((categoria) => (
+            <option key={categoria.idCategoria} value={categoria.idCategoria}>
+              {categoria.nome}
+            </option>
+          ))}
+        </CampoLista>
+        {erroCategorias && (
+          <ErroComRetentativa
+            mensagem={erroCategorias}
+            aoTentar={() => {
+              setErroCategorias("");
+              carregarCategorias();
+            }}
+          />
+        )}
+        {categorias?.length === 0 && (
+          <p className="text-[13px] text-(--apagado)">
+            Você ainda não tem categorias.{" "}
+            <Link href="/dash/categorias" className="font-semibold text-(--destaque-texto) underline">
+              Cadastre uma primeiro
+            </Link>
+            .
+          </p>
+        )}
+      </div>
+      <CampoReais rotulo="Valor" nome="valor" centavos={centavos} aoMudar={setCentavos} />
       <Campo rotulo="Data" name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
     </FormModal>
   );

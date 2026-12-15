@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from "react";
 import { Icone } from "@/app/dash/icones";
 
-type Props = { titulo: string; subtitulo?: string; aoFechar: () => void; children: ReactNode };
+type Props = { titulo: string; subtitulo?: string; estreito?: boolean; aoFechar: () => void; children: ReactNode };
 
 /** Caixa suspensa central, com fundo escurecido. Fecha no X, no Esc ou clicando fora. */
-export function Modal({ titulo, subtitulo, aoFechar, children }: Props) {
+export function Modal({ titulo, subtitulo, estreito, aoFechar, children }: Props) {
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => evento.key === "Escape" && aoFechar();
     window.addEventListener("keydown", aoTeclar);
@@ -22,7 +22,7 @@ export function Modal({ titulo, subtitulo, aoFechar, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-modal"
-        className="aparecer max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-(--cartao) p-7 shadow-xl"
+        className={`aparecer max-h-full w-full overflow-y-auto rounded-2xl bg-(--cartao) p-7 shadow-xl ${estreito ? "max-w-md" : "max-w-2xl"}`}
       >
         <div className="flex items-center justify-between">
           <h2 id="titulo-modal" className="text-xl font-semibold tracking-tight">

@@ -220,7 +220,14 @@ export async function categoriaDeleteById(id: string) {
 
 //===== RENDA =====
 
-type DadosRenda = { nome: string; descricao: string; valorLiquido: number; mesReferencia: string };
+type DadosRenda = {
+    nome: string;
+    descricao: string;
+    valorLiquido: number;
+    mesReferencia: string;
+    mesFim: string | null;
+    aplicarAPartirDe?: string;
+};
 
 export async function rendaPost(dados: DadosRenda) {
 
@@ -285,10 +292,12 @@ type DadosRendaCLT = {
     nome: string;
     descricao: string;
     mesReferencia: string;
+    mesFim: string | null;
+    aplicarAPartirDe?: string;
     salarioBruto: number;
     bonus: number;
-    valeRefeicao: number;
-    valeTransporte: number;
+    valeRefeicaoDia: number;
+    valeTransporteDia: number;
     outraAjudaDeCusto: number;
     outrosDescontos: number;
 };
@@ -310,9 +319,27 @@ export async function rendaCltPost(dados: DadosRendaCLT) {
     return await response.json();
 }
 
-export async function rendaCltGetById(id: string): Promise<RendaCLT> {
+export async function rendaCltAjustar(id: string, mes: string, ajuste: { valeRefeicao: number | null; valeTransporte: number | null }) {
 
-    const response = await fetchAutenticado(`${URL_BASE}/renda/clt/id-renda/${id}`);
+    const response = await fetchAutenticado(`${URL_BASE}/renda/clt/id-renda/${id}/ajustes/${mes}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(ajuste)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível salvar o ajuste. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function rendaCltGetById(id: string, mes?: string): Promise<RendaCLT> {
+
+    const filtro = mes ? `?mes=${mes}` : "";
+    const response = await fetchAutenticado(`${URL_BASE}/renda/clt/id-renda/${id}${filtro}`);
 
     if (!response.ok) {
         throw await erroDaApi(response, "Não foi possível carregar a renda.");

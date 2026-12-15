@@ -1,13 +1,13 @@
 import { CampoReais } from "@/components/campo";
-import { reais } from "../formatar";
+import { mesAno, reais } from "../formatar";
 import type { RendaCLT } from "../tipos";
 
 /** Valores digitados no formulário CLT, em centavos. */
 type ValoresCLT = {
   salarioBruto: number;
   bonus: number;
-  valeRefeicao: number;
-  valeTransporte: number;
+  valeRefeicaoDia: number;
+  valeTransporteDia: number;
   outraAjudaDeCusto: number;
   outrosDescontos: number;
 };
@@ -19,8 +19,8 @@ export function valoresIniciais(renda?: RendaCLT): ValoresCLT {
   return {
     salarioBruto: centavos(renda?.salarioBruto),
     bonus: centavos(renda?.bonus),
-    valeRefeicao: centavos(renda?.valeRefeicao),
-    valeTransporte: centavos(renda?.valeTransporte),
+    valeRefeicaoDia: centavos(renda?.valeRefeicaoDia),
+    valeTransporteDia: centavos(renda?.valeTransporteDia),
     outraAjudaDeCusto: centavos(renda?.outraAjudaDeCusto),
     outrosDescontos: centavos(renda?.outrosDescontos),
   };
@@ -30,41 +30,40 @@ export function CamposCLT({ valores, aoMudar }: { valores: ValoresCLT; aoMudar: 
   return (
     <>
       <CampoReais
-        rotulo="Salário bruto (R$)"
-        nome="salarioBruto"
-        centavos={valores.salarioBruto}
-        aoMudar={(salarioBruto) => aoMudar({ ...valores, salarioBruto })}
-      />
-      <CampoReais
-        rotulo="Bônus (R$, opcional)"
+        rotulo="Bônus"
+        dica="Opcional · valor mensal"
         nome="bonus"
         opcional
         centavos={valores.bonus}
         aoMudar={(bonus) => aoMudar({ ...valores, bonus })}
       />
       <CampoReais
-        rotulo="Vale-refeição (R$, opcional)"
-        nome="valeRefeicao"
+        rotulo="Vale-refeição"
+        dica="Opcional · valor por dia útil"
+        nome="valeRefeicaoDia"
         opcional
-        centavos={valores.valeRefeicao}
-        aoMudar={(valeRefeicao) => aoMudar({ ...valores, valeRefeicao })}
+        centavos={valores.valeRefeicaoDia}
+        aoMudar={(valeRefeicaoDia) => aoMudar({ ...valores, valeRefeicaoDia })}
       />
       <CampoReais
-        rotulo="Vale-transporte (R$, opcional)"
-        nome="valeTransporte"
+        rotulo="Vale-transporte"
+        dica="Opcional · valor por dia útil"
+        nome="valeTransporteDia"
         opcional
-        centavos={valores.valeTransporte}
-        aoMudar={(valeTransporte) => aoMudar({ ...valores, valeTransporte })}
+        centavos={valores.valeTransporteDia}
+        aoMudar={(valeTransporteDia) => aoMudar({ ...valores, valeTransporteDia })}
       />
       <CampoReais
-        rotulo="Outra ajuda de custo (R$, opcional)"
+        rotulo="Ajuda de custo"
+        dica="Opcional · valor mensal"
         nome="outraAjudaDeCusto"
         opcional
         centavos={valores.outraAjudaDeCusto}
         aoMudar={(outraAjudaDeCusto) => aoMudar({ ...valores, outraAjudaDeCusto })}
       />
       <CampoReais
-        rotulo="Outros descontos (R$, opcional)"
+        rotulo="Outros descontos"
+        dica="Opcional · valor mensal"
         nome="outrosDescontos"
         opcional
         centavos={valores.outrosDescontos}
@@ -74,9 +73,10 @@ export function CamposCLT({ valores, aoMudar }: { valores: ValoresCLT; aoMudar: 
   );
 }
 
-/** Somente leitura: o que a API calculou da última vez que a renda foi salva. */
-export function ValoresCalculados({ renda }: { renda: RendaCLT }) {
+export function ValoresCalculados({ renda, aoAjustar }: { renda: RendaCLT; aoAjustar: () => void }) {
   const linhas = [
+    { rotulo: renda.ajusteValeRefeicao === null ? "Vale-refeição" : "Vale-refeição (ajustado)", valor: renda.valeRefeicaoNoMes },
+    { rotulo: renda.ajusteValeTransporte === null ? "Vale-transporte" : "Vale-transporte (ajustado)", valor: renda.valeTransporteNoMes },
     { rotulo: "INSS", valor: renda.inss },
     { rotulo: "IRRF", valor: renda.irrf },
     { rotulo: "Desconto de vale-transporte", valor: renda.descontoValeTransporte },
@@ -85,7 +85,14 @@ export function ValoresCalculados({ renda }: { renda: RendaCLT }) {
 
   return (
     <section className="rounded-xl border border-(--linha) p-3.5">
-      <h3 className="text-[13px] font-semibold">Calculado no último salvamento</h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[13px] font-semibold">
+          {mesAno(renda.mesCalculo)} · {renda.diasUteis} dias úteis
+        </h3>
+        <button type="button" onClick={aoAjustar} className="text-[13px] font-semibold text-(--destaque) hover:underline">
+          Ajustar vales do mês
+        </button>
+      </div>
       <dl className="mt-2 space-y-1 text-sm">
         {linhas.map((linha) => (
           <div key={linha.rotulo} className="flex justify-between gap-3">

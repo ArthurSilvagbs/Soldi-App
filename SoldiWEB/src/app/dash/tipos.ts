@@ -10,6 +10,7 @@ export type Renda = {
   descricao: string;
   valorLiquido: number;
   mesReferencia: string;
+  mesFim: string | null;
   tipo: "GENERICA" | "CLT";
 };
 
@@ -19,10 +20,19 @@ export type RendaCLT = {
   nome: string;
   descricao: string;
   mesReferencia: string;
+  mesFim: string | null;
   salarioBruto: number;
   bonus: number;
-  valeRefeicao: number;
-  valeTransporte: number;
+  valeRefeicaoDia: number;
+  valeTransporteDia: number;
+  mesCalculo: string;
+  diasUteis: number;
+  valeRefeicaoNoMes: number;
+  valeTransporteNoMes: number;
+  valeRefeicaoAutomatico: number;
+  valeTransporteAutomatico: number;
+  ajusteValeRefeicao: number | null;
+  ajusteValeTransporte: number | null;
   outraAjudaDeCusto: number;
   outrosDescontos: number;
   inss: number;

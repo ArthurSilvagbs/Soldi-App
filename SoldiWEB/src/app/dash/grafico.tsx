@@ -52,7 +52,7 @@ export function Evolucao({ meses, ano }: { meses: EvolucaoMensal[]; ano: number 
       </div>
 
       {maior === 0 ? (
-        <p className="grid min-h-64 flex-1 place-items-center text-[13px] text-(--apagado)">Nada lançado em {ano}.</p>
+        <p className="grid min-h-64 flex-1 place-items-center text-[13px] text-(--apagado)">Nenhum lançamento em {ano}.</p>
       ) : emTabela ? (
         <Valores meses={meses} />
       ) : (
