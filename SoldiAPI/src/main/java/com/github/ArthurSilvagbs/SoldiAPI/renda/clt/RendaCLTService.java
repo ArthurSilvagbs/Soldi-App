@@ -2,6 +2,7 @@ package com.github.ArthurSilvagbs.SoldiAPI.renda.clt;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.ValorInvalidoException;
+import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.AjusteValesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.RendaCLTCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.RendaCLTResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.RendaCLTUpdateDTO;
@@ -12,6 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -29,26 +34,59 @@ public class RendaCLTService {
     public RendaCLTResponseDTO registrarRenda(RendaCLTCreateDTO dto, JWTUserData userData) {
         RendaCLT renda = mapper.mapearParaRenda(userData.idUsuario(), dto);
         calcularDescontosELiquido(renda);
+        validarMesFim(renda);
 
         return mapper.mapearParaResponse(repository.saveAndFlush(renda));
     }
 
     @Transactional(readOnly = true)
-    public RendaCLTResponseDTO buscarRendaPorId(UUID id, JWTUserData userData) {
-        return mapper.mapearParaResponse(buscar(id, userData));
+    public RendaCLTResponseDTO buscarRendaPorId(UUID id, LocalDate mes, JWTUserData userData) {
+        RendaCLT renda = buscar(id, userData);
+        if (mes == null) {
+            return mapper.mapearParaResponse(renda);
+        }
+        return mapper.mapearParaResponse(renda, mesDaRenda(renda, mes));
+    }
+
+    @Transactional
+    public RendaCLTResponseDTO ajustarVales(UUID id, LocalDate mes, AjusteValesDTO dto, JWTUserData userData) {
+        RendaCLT renda = buscar(id, userData);
+        YearMonth mesAjustado = mesDaRenda(renda, mes);
+
+        renda.ajustarVales(mesAjustado, dto.valeRefeicao(), dto.valeTransporte());
+        if (renda.liquidoDoMes(mesAjustado).compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ValorInvalidoException("Os descontos não podem ser maiores que os valores recebidos.");
+        }
+
+        return mapper.mapearParaResponse(repository.saveAndFlush(renda), mesAjustado);
+    }
+
+    private YearMonth mesDaRenda(RendaCLT renda, LocalDate data) {
+        YearMonth mes = YearMonth.from(data);
+        if (!renda.mesDeCalculo(mes).equals(mes)) {
+            throw new ValorInvalidoException("O mês está fora do período da renda.");
+        }
+        return mes;
     }
 
     @Transactional
     public RendaCLTResponseDTO editarRenda(RendaCLTUpdateDTO dto, UUID id, JWTUserData userData) {
         RendaCLT renda = buscar(id, userData);
 
+        LocalDate vigencia = mapper.primeiroDiaDoMes(dto.aplicarAPartirDe());
+        if (vigencia != null && vigencia.isAfter(renda.getMesReferencia())) {
+            return dividirRenda(renda, dto, vigencia, userData);
+        }
+
         renda.setNome(dto.nome());
         renda.setDescricao(dto.descricao());
         renda.setMesReferencia(dto.mesReferencia().withDayOfMonth(1));
+        renda.setMesFim(mapper.primeiroDiaDoMes(dto.mesFim()));
+        validarMesFim(renda);
         renda.setSalarioBruto(dto.salarioBruto());
         renda.setBonus(mapper.zeroSeNulo(dto.bonus()));
-        renda.setValeRefeicao(mapper.zeroSeNulo(dto.valeRefeicao()));
-        renda.setValeTransporte(mapper.zeroSeNulo(dto.valeTransporte()));
+        renda.setValeRefeicaoDia(mapper.zeroSeNulo(dto.valeRefeicaoDia()));
+        renda.setValeTransporteDia(mapper.zeroSeNulo(dto.valeTransporteDia()));
         renda.setOutraAjudaDeCusto(mapper.zeroSeNulo(dto.outraAjudaDeCusto()));
         renda.setOutrosDescontos(mapper.zeroSeNulo(dto.outrosDescontos()));
         calcularDescontosELiquido(renda);
@@ -56,29 +94,61 @@ public class RendaCLTService {
         return mapper.mapearParaResponse(repository.saveAndFlush(renda));
     }
 
+    private RendaCLTResponseDTO dividirRenda(RendaCLT atual, RendaCLTUpdateDTO dto, LocalDate vigencia, JWTUserData userData) {
+        if (atual.getMesFim() != null && vigencia.isAfter(atual.getMesFim())) {
+            throw new ValorInvalidoException("O mês de vigência está fora do período da renda.");
+        }
+
+        RendaCLT nova = mapper.mapearParaRenda(userData.idUsuario(), new RendaCLTCreateDTO(
+                dto.nome(),
+                dto.descricao(),
+                vigencia,
+                dto.mesFim(),
+                dto.salarioBruto(),
+                dto.bonus(),
+                dto.valeRefeicaoDia(),
+                dto.valeTransporteDia(),
+                dto.outraAjudaDeCusto(),
+                dto.outrosDescontos()
+        ));
+        validarMesFim(nova);
+        levarAjustes(atual, nova, vigencia);
+        calcularDescontosELiquido(nova);
+
+        atual.setMesFim(vigencia.minusMonths(1));
+        repository.save(atual);
+
+        return mapper.mapearParaResponse(repository.saveAndFlush(nova));
+    }
+
+    private void levarAjustes(RendaCLT atual, RendaCLT nova, LocalDate vigencia) {
+        for (Map.Entry<LocalDate, AjusteVales> ajuste : new HashMap<>(atual.getAjustes()).entrySet()) {
+            if (!ajuste.getKey().isBefore(vigencia)) {
+                nova.getAjustes().put(ajuste.getKey(), ajuste.getValue());
+                atual.getAjustes().remove(ajuste.getKey());
+            }
+        }
+    }
+
     private RendaCLT buscar(UUID id, JWTUserData userData) {
         return repository.findByIdRendaAndIdUser(id, userData.idUsuario())
                 .orElseThrow(() -> new EntidadeNaoEncontradaException("Renda não encontrada."));
     }
 
+    private void validarMesFim(RendaCLT renda) {
+        if (renda.getMesFim() != null && renda.getMesFim().isBefore(renda.getMesReferencia())) {
+            throw new ValorInvalidoException("O mês final não pode ser antes do mês inicial.");
+        }
+    }
+
     private void calcularDescontosELiquido(RendaCLT renda) {
-        // INSS e IRRF incidem sobre salário e bônus. Vales e ajuda de custo ficam de fora.
         BigDecimal salarioTributavel = renda.getSalarioBruto().add(renda.getBonus());
         BigDecimal inss = calcularInss(salarioTributavel);
 
         renda.setInss(inss);
         renda.setIrrf(calcularIrrf(salarioTributavel, inss));
-        renda.setDescontoValeTransporte(calcularDescontoValeTransporte(renda.getSalarioBruto(), renda.getValeTransporte()));
 
-        BigDecimal proventos = salarioTributavel
-                .add(renda.getValeRefeicao())
-                .add(renda.getValeTransporte())
-                .add(renda.getOutraAjudaDeCusto());
-        BigDecimal descontos = renda.getInss()
-                .add(renda.getIrrf())
-                .add(renda.getDescontoValeTransporte())
-                .add(renda.getOutrosDescontos());
-        BigDecimal liquido = proventos.subtract(descontos);
+        BigDecimal liquido = renda.liquidoDoMes(YearMonth.from(renda.getMesReferencia()));
 
         if (liquido.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ValorInvalidoException("Os descontos não podem ser maiores que os valores recebidos.");
@@ -87,20 +157,25 @@ public class RendaCLTService {
         renda.setValorLiquido(liquido);
     }
 
-    /** Progressivo: cada alíquota vale só para o pedaço do salário que cai na faixa dela. */
     private BigDecimal calcularInss(BigDecimal salario) {
-        BigDecimal total = parteDaFaixa(salario, "0", "1621.00", "0.075")
-                .add(parteDaFaixa(salario, "1621.00", "2902.84", "0.09"))
-                .add(parteDaFaixa(salario, "2902.84", "4354.27", "0.12"))
-                .add(parteDaFaixa(salario, "4354.27", "8475.55", "0.14"));
+        BigDecimal teto = valor("8475.55");
+        if (salario.compareTo(teto) > 0) {
+            salario = teto;
+        }
+
+        BigDecimal total;
+        if (salario.compareTo(valor("1621.00")) <= 0) {
+            total = salario.multiply(valor("0.075"));
+        } else if (salario.compareTo(valor("2902.84")) <= 0) {
+            total = salario.multiply(valor("0.09")).subtract(valor("24.315"));
+        } else if (salario.compareTo(valor("4354.27")) <= 0) {
+            total = salario.multiply(valor("0.12")).subtract(valor("111.4002"));
+        } else {
+            total = salario.multiply(valor("0.14")).subtract(valor("198.4856"));
+        }
 
         // Corta os centavos que sobram, como na folha de pagamento.
         return total.setScale(2, RoundingMode.DOWN);
-    }
-
-    private BigDecimal parteDaFaixa(BigDecimal salario, String inicio, String fim, String aliquota) {
-        BigDecimal dentroDaFaixa = salario.min(valor(fim)).subtract(valor(inicio)).max(BigDecimal.ZERO);
-        return dentroDaFaixa.multiply(valor(aliquota));
     }
 
     private BigDecimal calcularIrrf(BigDecimal salario, BigDecimal inss) {
@@ -129,12 +204,6 @@ public class RendaCLTService {
         }
 
         return imposto.subtract(reducao).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-    }
-
-    /** A empresa desconta até 6% do salário, sem passar do valor do próprio vale. */
-    private BigDecimal calcularDescontoValeTransporte(BigDecimal salarioBruto, BigDecimal valeTransporte) {
-        BigDecimal limite = salarioBruto.multiply(valor("0.06")).setScale(2, RoundingMode.DOWN);
-        return limite.min(valeTransporte);
     }
 
     private BigDecimal valor(String numero) {

@@ -1,6 +1,7 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda.clt;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.dtos.ErrorResponse;
+import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.AjusteValesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.RendaCLTCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.RendaCLTResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.dto.RendaCLTUpdateDTO;
@@ -14,11 +15,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @RestController
@@ -56,9 +59,28 @@ public class RendaCLTController {
     @GetMapping("/id-renda/{id}")
     public ResponseEntity<RendaCLTResponseDTO> buscarRendaPorId(
             @PathVariable("id") UUID id,
+            @RequestParam(name = "mes", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate mes,
             @AuthenticationPrincipal JWTUserData userData
     ) {
-        return ResponseEntity.ok(service.buscarRendaPorId(id, userData));
+        return ResponseEntity.ok(service.buscarRendaPorId(id, mes, userData));
+    }
+
+    @Operation(summary = "Ajustar os vales de um mês", description = "Define o total de vale-refeição e vale-transporte de um mês. Campo vazio volta ao cálculo automático.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ajuste salvo",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = RendaCLTResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Token inválido ou ausente", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Renda não encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @PutMapping("/id-renda/{id}/ajustes/{mes}")
+    public ResponseEntity<RendaCLTResponseDTO> ajustarVales(
+            @PathVariable("id") UUID id,
+            @PathVariable("mes") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate mes,
+            @Valid @RequestBody AjusteValesDTO dto,
+            @AuthenticationPrincipal JWTUserData userData
+    ) {
+        return ResponseEntity.ok(service.ajustarVales(id, mes, dto, userData));
     }
 
     @Operation(summary = "Atualizar renda CLT por ID", description = "Substitui os valores e recalcula os descontos.")

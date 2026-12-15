@@ -6,7 +6,6 @@ import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.RendaCLT;
 import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
-import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaUpdateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
@@ -19,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,11 +37,10 @@ public class RendaService {
          throw new IllegalArgumentException("O valor inserido não pode ser menor que 0 (zero).");
       }
 
-      Renda renda = repository.saveAndFlush(mapper.mapearParaRenda(userData.idUsuario(), dto));
+      Renda renda = mapper.mapearParaRenda(userData.idUsuario(), dto);
+      validarMesFim(renda);
 
-      renda.setMesReferencia(dto.mesReferencia().withDayOfMonth(1));
-
-      return mapper.mapearParaResponse(renda);
+      return mapper.mapearParaResponse(repository.saveAndFlush(renda));
    }
 
    @Transactional(readOnly = true)
@@ -62,13 +61,12 @@ public class RendaService {
    }
 
    @Transactional(readOnly = true)
-   public BigDecimal somaRendaMesAtual(LocalDate inicio, LocalDate fim, UUID idUser) {
-      return repository.sumRendaMesAtualByIdUser(inicio, fim, idUser);
-   }
-
-   @Transactional(readOnly = true)
-   public List<RendaTotalPorMesDTO> totalPorMesNoPeriodo(LocalDate inicio, LocalDate fim, UUID idUser) {
-      return repository.totalPorMesNoPeriodo(inicio, fim, idUser);
+   public BigDecimal somaRendaDoMes(LocalDate mes, UUID idUser) {
+      BigDecimal total = BigDecimal.ZERO;
+      for (Renda renda : repository.findAtivasNoMes(mes, idUser)) {
+         total = total.add(renda.liquidoDoMes(YearMonth.from(mes)));
+      }
+      return total;
    }
 
    @Transactional
@@ -85,10 +83,17 @@ public class RendaService {
          throw new IllegalArgumentException("O valor inserido não pode ser menor que 0 (zero).");
       }
 
+      LocalDate vigencia = mapper.primeiroDiaDoMes(dto.aplicarAPartirDe());
+      if (vigencia != null && vigencia.isAfter(renda.getMesReferencia())) {
+         return dividirRenda(renda, dto, vigencia, userData);
+      }
+
       renda.setNome(dto.nome());
       renda.setDescricao(dto.descricao());
       renda.setValorLiquido(dto.valorLiquido());
       renda.setMesReferencia(dto.mesReferencia().withDayOfMonth(1));
+      renda.setMesFim(mapper.primeiroDiaDoMes(dto.mesFim()));
+      validarMesFim(renda);
 
       repository.saveAndFlush(renda);
 
@@ -101,6 +106,33 @@ public class RendaService {
          .orElseThrow(() -> new EntidadeNaoEncontradaException("Renda não encontrada."));
 
       repository.delete(renda);
+   }
+
+   private RendaResponseDTO dividirRenda(Renda atual, RendaUpdateDTO dto, LocalDate vigencia, JWTUserData userData) {
+      if (atual.getMesFim() != null && vigencia.isAfter(atual.getMesFim())) {
+         throw new ValorInvalidoException("O mês de vigência está fora do período da renda.");
+      }
+
+      Renda nova = new Renda(
+         userData.idUsuario(),
+         dto.nome(),
+         dto.descricao(),
+         dto.valorLiquido(),
+         vigencia,
+         mapper.primeiroDiaDoMes(dto.mesFim())
+      );
+      validarMesFim(nova);
+
+      atual.setMesFim(vigencia.minusMonths(1));
+      repository.save(atual);
+
+      return mapper.mapearParaResponse(repository.saveAndFlush(nova));
+   }
+
+   private void validarMesFim(Renda renda) {
+      if (renda.getMesFim() != null && renda.getMesFim().isBefore(renda.getMesReferencia())) {
+         throw new ValorInvalidoException("O mês final não pode ser antes do mês inicial.");
+      }
    }
 
 }

@@ -22,6 +22,8 @@ public record RendaCLTCreateDTO(
     @NotNull(message = "O mês de referência é obrigatório.")
     LocalDate mesReferencia,
 
+    LocalDate mesFim,
+
     @NotNull(message = "O salário bruto é obrigatório.")
     @DecimalMin(value = "0.0", inclusive = false, message = "O salário bruto deve ser maior que zero.")
     @Digits(integer = 17, fraction = 2, message = "O campo salário bruto deve ter no máximo duas casas decimais.")
@@ -33,11 +35,11 @@ public record RendaCLTCreateDTO(
 
     @DecimalMin(value = "0.0", message = "O campo vale-refeição não pode ser negativo.")
     @Digits(integer = 17, fraction = 2, message = "O campo vale-refeição deve ter no máximo duas casas decimais.")
-    BigDecimal valeRefeicao,
+    BigDecimal valeRefeicaoDia,
 
     @DecimalMin(value = "0.0", message = "O campo vale-transporte não pode ser negativo.")
     @Digits(integer = 17, fraction = 2, message = "O campo vale-transporte deve ter no máximo duas casas decimais.")
-    BigDecimal valeTransporte,
+    BigDecimal valeTransporteDia,
 
     @DecimalMin(value = "0.0", message = "O campo outra ajuda de custo não pode ser negativo.")
     @Digits(integer = 17, fraction = 2, message = "O campo outra ajuda de custo deve ter no máximo duas casas decimais.")

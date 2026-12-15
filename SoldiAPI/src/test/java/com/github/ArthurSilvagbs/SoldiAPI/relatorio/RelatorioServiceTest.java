@@ -9,7 +9,6 @@ import com.github.ArthurSilvagbs.SoldiAPI.relatorio.dto.EvolucaoMensalResponseDT
 import com.github.ArthurSilvagbs.SoldiAPI.relatorio.dto.ResumoDespesasMesResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.relatorio.dto.ResumoReceitasMesResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.RendaService;
-import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +82,7 @@ class RelatorioServiceTest {
 
    @Test
    void resumoReceitasMesResponseDTO_deveSomarRendasDoMesCorrenteDoUsuario() {
-      when(rendaService.somaRendaMesAtual(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
          .thenReturn(new BigDecimal("4200.00"));
 
       ResumoReceitasMesResponseDTO response = service.resumoReceitasMesResponseDTO(userData);
@@ -92,19 +91,18 @@ class RelatorioServiceTest {
    }
 
    @Test
-   void resumoReceitasMesResponseDTO_deveConsultarDoDiaUmDoMesAteODiaUmDoMesSeguinte() {
-      when(rendaService.somaRendaMesAtual(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
+   void resumoReceitasMesResponseDTO_deveConsultarOMesCorrente() {
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
          .thenReturn(BigDecimal.ZERO);
 
       service.resumoReceitasMesResponseDTO(userData);
 
-      YearMonth mes = YearMonth.now();
-      verify(rendaService).somaRendaMesAtual(mes.atDay(1), mes.plusMonths(1).atDay(1), idUser);
+      verify(rendaService).somaRendaDoMes(YearMonth.now().atDay(1), idUser);
    }
 
    @Test
    void resumoReceitasMesResponseDTO_mesSemRenda_deveRetornarZero() {
-      when(rendaService.somaRendaMesAtual(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
          .thenReturn(BigDecimal.ZERO);
 
       ResumoReceitasMesResponseDTO response = service.resumoReceitasMesResponseDTO(userData);
@@ -215,12 +213,14 @@ class RelatorioServiceTest {
    void evolucaoAnual_deveRetornarDozeMesesComZerosNosMesesSemMovimento() {
       when(gastoService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
          .thenReturn(List.of(new GastoTotalPorMesDTO(1, new BigDecimal("100.00"))));
-      when(rendaService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
-         .thenReturn(List.of(
-            new RendaTotalPorMesDTO(1, new BigDecimal("300.00")),
-            new RendaTotalPorMesDTO(3, new BigDecimal("50.00"))));
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
+         .thenAnswer(chamada -> switch (chamada.<LocalDate>getArgument(0).getMonthValue()) {
+            case 1 -> new BigDecimal("300.00");
+            case 3 -> new BigDecimal("50.00");
+            default -> BigDecimal.ZERO;
+         });
 
-      List<EvolucaoMensalResponseDTO> evolucao = service.evolucaoAnual(2026, userData);
+      List<EvolucaoMensalResponseDTO> evolucao = service.evolucaoAnual(2024, userData);
 
       assertThat(evolucao).extracting(EvolucaoMensalResponseDTO::mes)
          .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
@@ -242,10 +242,10 @@ class RelatorioServiceTest {
    void evolucaoAnual_despesaMaiorQueReceita_deveRetornarSaldoNegativo() {
       when(gastoService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
          .thenReturn(List.of(new GastoTotalPorMesDTO(6, new BigDecimal("500.00"))));
-      when(rendaService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
-         .thenReturn(List.of(new RendaTotalPorMesDTO(6, new BigDecimal("200.00"))));
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
+         .thenReturn(new BigDecimal("200.00"));
 
-      EvolucaoMensalResponseDTO junho = service.evolucaoAnual(2026, userData).get(5);
+      EvolucaoMensalResponseDTO junho = service.evolucaoAnual(2024, userData).get(5);
 
       assertThat(junho.mes()).isEqualTo(6);
       assertThat(junho.saldo()).isEqualByComparingTo("-300.00");
@@ -255,13 +255,26 @@ class RelatorioServiceTest {
    void evolucaoAnual_deveConsultarDeJaneiroAteJaneiroDoAnoSeguinte() {
       when(gastoService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
          .thenReturn(List.of());
-      when(rendaService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
+         .thenReturn(BigDecimal.ZERO);
+
+      service.evolucaoAnual(2024, userData);
+
+      verify(gastoService).totalPorMesNoPeriodo(LocalDate.of(2024, 1, 1), LocalDate.of(2025, 1, 1), idUser);
+      verify(rendaService).somaRendaDoMes(LocalDate.of(2024, 1, 1), idUser);
+      verify(rendaService).somaRendaDoMes(LocalDate.of(2024, 12, 1), idUser);
+   }
+
+   @Test
+   void evolucaoAnual_anoFuturo_naoDeveContarRendaQueAindaNaoEntrou() {
+      int anoQueVem = YearMonth.now().getYear() + 1;
+      when(gastoService.totalPorMesNoPeriodo(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
          .thenReturn(List.of());
 
-      service.evolucaoAnual(2026, userData);
+      List<EvolucaoMensalResponseDTO> evolucao = service.evolucaoAnual(anoQueVem, userData);
 
-      verify(gastoService).totalPorMesNoPeriodo(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), idUser);
-      verify(rendaService).totalPorMesNoPeriodo(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), idUser);
+      assertThat(evolucao).allSatisfy(mes -> assertThat(mes.receitas()).isEqualByComparingTo(BigDecimal.ZERO));
+      verifyNoInteractions(rendaService);
    }
 
    @ParameterizedTest
@@ -275,7 +288,7 @@ class RelatorioServiceTest {
 
    @Test
    void resumoReceitasMesResponseDTO_naoDeveMexerNosGastos() {
-      when(rendaService.somaRendaMesAtual(any(LocalDate.class), any(LocalDate.class), eq(idUser)))
+      when(rendaService.somaRendaDoMes(any(LocalDate.class), eq(idUser)))
          .thenReturn(BigDecimal.ZERO);
 
       service.resumoReceitasMesResponseDTO(userData);

@@ -1,7 +1,6 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import com.github.ArthurSilvagbs.SoldiAPI.TestcontainersConfiguration;
-import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.user.Role;
 import com.github.ArthurSilvagbs.SoldiAPI.user.User;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserRepository;
@@ -47,7 +46,7 @@ class RendaRepositoryTest {
 
    private Renda novaRenda(UUID idUser, String nome, String valor) {
       return repository.saveAndFlush(
-         new Renda(idUser, nome, "Descricao", new BigDecimal(valor), LocalDate.of(2026, 1, 1)));
+         new Renda(idUser, nome, "Descricao", new BigDecimal(valor), LocalDate.of(2026, 1, 1), null));
    }
 
    @Test
@@ -71,59 +70,29 @@ class RendaRepositoryTest {
       assertThat(repository.findByIdUser(UUID.randomUUID(), PageRequest.of(0, 20)).getContent()).isEmpty();
    }
 
-   private void rendaNoMes(UUID idUser, String valor, LocalDate mesReferencia) {
-      repository.saveAndFlush(new Renda(idUser, "Renda", "Descricao", new BigDecimal(valor), mesReferencia));
+   private void renda(UUID idUser, String valor, LocalDate mesReferencia, LocalDate mesFim) {
+      repository.saveAndFlush(new Renda(idUser, "Renda", "Descricao", new BigDecimal(valor), mesReferencia, mesFim));
    }
 
    @Test
-   void sumRendaMesAtualByIdUser_deveSomarSomenteRendasDoUsuarioDentroDoPeriodo() {
-      LocalDate inicio = LocalDate.of(2026, 12, 1);
-      LocalDate fim = LocalDate.of(2027, 1, 1);
-      rendaNoMes(idA, "3000.00", LocalDate.of(2026, 12, 1));
-      rendaNoMes(idA, "500.25", LocalDate.of(2026, 12, 15));
-      rendaNoMes(idA, "999.00", LocalDate.of(2026, 11, 1));
-      rendaNoMes(idA, "888.00", LocalDate.of(2027, 1, 1));
-      rendaNoMes(idB, "777.00", LocalDate.of(2026, 12, 1));
+   void findAtivasNoMes_deveTrazerAsRendasQueValemNoMes() {
+      LocalDate dezembro = LocalDate.of(2026, 12, 1);
+      renda(idA, "1000.00", dezembro, dezembro);
+      renda(idA, "2000.00", LocalDate.of(2025, 3, 1), null);
+      renda(idA, "300.25", LocalDate.of(2026, 10, 1), dezembro);
+      renda(idA, "999.00", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 11, 1));
+      renda(idA, "888.00", LocalDate.of(2027, 1, 1), null);
+      renda(idB, "777.00", dezembro, null);
 
-      BigDecimal total = repository.sumRendaMesAtualByIdUser(inicio, fim, idA);
-
-      assertThat(total).isEqualByComparingTo("3500.25");
+      assertThat(repository.findAtivasNoMes(dezembro, idA))
+            .extracting(renda -> renda.getValorLiquido().toPlainString())
+            .containsExactlyInAnyOrder("1000.00", "2000.00", "300.25");
    }
 
    @Test
-   void sumRendaMesAtualByIdUser_semRendasNoPeriodo_deveRetornarZero() {
-      rendaNoMes(idA, "999.00", LocalDate.of(2026, 11, 1));
+   void findAtivasNoMes_semRendaValendo_deveRetornarVazio() {
+      renda(idA, "999.00", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 1));
 
-      BigDecimal total = repository.sumRendaMesAtualByIdUser(
-         LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 1), idA);
-
-      assertThat(total).isEqualByComparingTo(BigDecimal.ZERO);
-   }
-
-   @Test
-   void totalPorMesNoPeriodo_deveSomarPorMesSomenteDoUsuarioDentroDoPeriodo() {
-      rendaNoMes(idA, "3000.00", LocalDate.of(2026, 1, 1));
-      rendaNoMes(idA, "500.25", LocalDate.of(2026, 1, 1));
-      rendaNoMes(idA, "4000.00", LocalDate.of(2026, 12, 1));
-      rendaNoMes(idA, "999.00", LocalDate.of(2025, 12, 1));
-      rendaNoMes(idA, "888.00", LocalDate.of(2027, 1, 1));
-      rendaNoMes(idB, "777.00", LocalDate.of(2026, 1, 1));
-
-      var totais = repository.totalPorMesNoPeriodo(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), idA);
-
-      Map<Integer, BigDecimal> porMes = totais.stream()
-         .collect(Collectors.toMap(RendaTotalPorMesDTO::mes, RendaTotalPorMesDTO::total));
-      assertThat(porMes).containsOnlyKeys(1, 12);
-      assertThat(porMes.get(1)).isEqualByComparingTo("3500.25");
-      assertThat(porMes.get(12)).isEqualByComparingTo("4000.00");
-   }
-
-   @Test
-   void totalPorMesNoPeriodo_semRendasNoPeriodo_deveRetornarListaVazia() {
-      rendaNoMes(idA, "999.00", LocalDate.of(2025, 6, 1));
-
-      var totais = repository.totalPorMesNoPeriodo(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), idA);
-
-      assertThat(totais).isEmpty();
+      assertThat(repository.findAtivasNoMes(LocalDate.of(2026, 12, 1), idA)).isEmpty();
    }
 }

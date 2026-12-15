@@ -25,6 +25,10 @@ public record RendaUpdateDTO(
    BigDecimal valorLiquido,
 
    @NotNull(message = "O mês de referência é obrigatório.")
-   LocalDate mesReferencia
+   LocalDate mesReferencia,
+
+   LocalDate mesFim,
+
+   LocalDate aplicarAPartirDe
 ) {
 }

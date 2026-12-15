@@ -11,6 +11,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.UUID;
 
 @Entity
@@ -44,6 +45,10 @@ public class Renda {
    @Column(name = "mes_referencia", nullable = false)
    private LocalDate mesReferencia;
 
+   @Setter
+   @Column(name = "mes_fim")
+   private LocalDate mesFim;
+
    @CreationTimestamp
    @Column(name = "created_at", updatable = false)
    private LocalDateTime createdAt;
@@ -57,13 +62,30 @@ public class Renda {
             String nome,
             String descricao,
             BigDecimal valorLiquido,
-            LocalDate mesReferencia
+            LocalDate mesReferencia,
+            LocalDate mesFim
     ) {
         this.idUser = idUser;
         this.nome = nome;
         this.descricao = descricao;
         this.valorLiquido = valorLiquido;
         this.mesReferencia = mesReferencia;
+        this.mesFim = mesFim;
+    }
+
+    public BigDecimal liquidoDoMes(YearMonth mes) {
+        return valorLiquido;
+    }
+
+    public YearMonth mesDeCalculo(YearMonth atual) {
+        YearMonth inicio = YearMonth.from(mesReferencia);
+        if (atual.isBefore(inicio)) {
+            return inicio;
+        }
+        if (mesFim != null && atual.isAfter(YearMonth.from(mesFim))) {
+            return YearMonth.from(mesFim);
+        }
+        return atual;
     }
 
 }
