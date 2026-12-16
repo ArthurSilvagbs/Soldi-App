@@ -10,10 +10,10 @@ export function Sobra({ renda, gastos, periodo }: { renda: number; gastos: numbe
   const usado = renda > 0 ? (gastos / renda) * 100 : 0;
   const situacao =
     renda === 0
-      ? "Cadastre a renda do mês para ver quanto dela já foi usada."
+      ? "Cadastre a renda do mês para acompanhar o quanto foi comprometido."
       : saldo < 0
         ? `⚠ Os gastos passaram a renda em ${reais(-saldo)}.`
-        : `${usado.toFixed(0)}% da renda já foi usada.`;
+        : `${usado.toFixed(0)}% da renda comprometida.`;
 
   return (
     <section

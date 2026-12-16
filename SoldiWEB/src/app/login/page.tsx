@@ -2,30 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { TelaAcesso } from "@/components/acesso";
-import { Campo, Enviar, mensagemDeErro } from "@/components/campo";
+import { Campo, CampoSenha, Enviar } from "@/components/campo";
+import { ContextoDeErros, useEnvio } from "@/components/envio";
 import { login } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState("");
-  const [enviando, setEnviando] = useState(false);
-
-  async function entrar(evento: FormEvent) {
-    evento.preventDefault();
-    setErro("");
-    setEnviando(true);
-    try {
-      await login(email, senha);
-      router.push("/dash");
-    } catch (falha) {
-      setErro(mensagemDeErro(falha));
-      setEnviando(false);
-    }
-  }
+  const { erro, erros, enviando, aoEnviar, limpar } = useEnvio(
+    () => login(email, senha),
+    () => router.push("/dash"),
+  );
 
   return (
     <TelaAcesso
@@ -40,13 +30,15 @@ export default function LoginPage() {
         </>
       }
     >
-      <form onSubmit={entrar} className="mt-6 space-y-4">
-        <Campo rotulo="E-mail" type="email" autoComplete="email" placeholder="voce@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Campo rotulo="Senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
-        <Enviar enviando={enviando} erro={erro}>
-          Entrar
-        </Enviar>
-      </form>
+      <ContextoDeErros.Provider value={{ erros, limpar }}>
+        <form onSubmit={aoEnviar} noValidate className="mt-6 space-y-4">
+          <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <CampoSenha rotulo="Senha" name="senha" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+          <Enviar enviando={enviando} erro={erro}>
+            Entrar
+          </Enviar>
+        </form>
+      </ContextoDeErros.Provider>
     </TelaAcesso>
   );
 }

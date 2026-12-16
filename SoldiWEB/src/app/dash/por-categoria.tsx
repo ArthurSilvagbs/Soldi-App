@@ -95,7 +95,7 @@ export function RankingDoAno({ itens, cores, periodo }: Props) {
           <h2 id="titulo-ranking" className="font-semibold">
             Categorias no ano
           </h2>
-          <p className="mt-1 text-[13px] text-(--apagado)">Onde mais saiu dinheiro em {periodo}</p>
+          <p className="mt-1 text-[13px] text-(--apagado)">Categorias com maior gasto em {periodo}</p>
         </div>
         <p className="text-xl font-semibold tracking-tight">{reais(total)}</p>
       </div>

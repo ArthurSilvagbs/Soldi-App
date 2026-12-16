@@ -1,9 +1,10 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.EntidadeNaoEncontradaException;
+import com.github.ArthurSilvagbs.SoldiAPI.exceptions.ValorInvalidoException;
+import com.github.ArthurSilvagbs.SoldiAPI.paginacao.PaginacaoDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
-import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaUpdateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import com.github.ArthurSilvagbs.SoldiAPI.user.UserService;
@@ -51,15 +52,15 @@ class RendaServiceTest {
    private final JWTUserData userData = new JWTUserData(idUser, "arthur@email.com", "USER");
 
    private Renda novaRenda(String nome, String valor) {
-      return new Renda(idUser, nome, "Descricao", new BigDecimal(valor), LocalDate.of(2026, 1, 1));
+      return new Renda(idUser, nome, "Descricao", new BigDecimal(valor), LocalDate.of(2026, 1, 1), null);
    }
 
    private RendaCreateDTO criarDto(String valor) {
-      return new RendaCreateDTO("Salario", "Salario liquido", new BigDecimal(valor), LocalDate.of(2026, 1, 15));
+      return new RendaCreateDTO("Salario", "Salario liquido", new BigDecimal(valor), LocalDate.of(2026, 1, 15), null);
    }
 
    private RendaUpdateDTO atualizarDto(String valor) {
-      return new RendaUpdateDTO("Freela", "Projeto extra", new BigDecimal(valor), LocalDate.of(2026, 2, 20));
+      return new RendaUpdateDTO("Freela", "Projeto extra", new BigDecimal(valor), LocalDate.of(2026, 2, 20), null, null);
    }
 
    // ---------- registrarRenda ----------
@@ -108,77 +109,39 @@ class RendaServiceTest {
    // ---------- listarRendas ----------
 
    @Test
-   void listarRendas_devePedirPrimeiraPaginaOrdenadaPorValor() {
+   void listarRendas_semParametros_devePedirPrimeiraPaginaComTamanhoPadrao() {
       Pageable pg = PageRequest.of(0, 20, Sort.by("valorLiquido").descending());
       when(repository.findByIdUser(idUser, pg)).thenReturn(
          new PageImpl<>(List.of(novaRenda("Salario", "3500.00"), novaRenda("Freela", "800.00"))));
 
-      Page<RendaResponseDTO> response = service.listarRendas(userData);
+      Page<RendaResponseDTO> response = service.listarRendas(new PaginacaoDTO(null, null), userData);
 
       assertThat(response.getContent()).extracting(RendaResponseDTO::nome)
          .containsExactly("Salario", "Freela");
    }
 
-   // ---------- somaRendaMesAtual ----------
-
    @Test
-   void somaRendaMesAtual_deveRetornarTotalDoRepositoryParaOPeriodoEUsuario() {
-      LocalDate inicio = LocalDate.of(2026, 12, 1);
-      LocalDate fim = LocalDate.of(2027, 1, 1);
-      when(repository.sumRendaMesAtualByIdUser(inicio, fim, idUser)).thenReturn(new BigDecimal("4200.00"));
+   void listarRendas_comPaginaETamanho_deveConverterPaginaParaIndiceZero() {
+      Pageable pg = PageRequest.of(1, 10, Sort.by("valorLiquido").descending());
+      when(repository.findByIdUser(idUser, pg)).thenReturn(new PageImpl<>(List.of(novaRenda("Freela", "800.00"))));
 
-      BigDecimal total = service.somaRendaMesAtual(inicio, fim, idUser);
+      Page<RendaResponseDTO> response = service.listarRendas(new PaginacaoDTO(2, 10), userData);
 
-      assertThat(total).isEqualByComparingTo("4200.00");
-      verify(repository).sumRendaMesAtualByIdUser(inicio, fim, idUser);
+      assertThat(response.getContent()).extracting(RendaResponseDTO::nome).containsExactly("Freela");
+      verify(repository).findByIdUser(idUser, pg);
    }
 
-   @Test
-   void somaRendaMesAtual_semRendaNoPeriodo_repassaZeroDoRepository() {
-      LocalDate inicio = LocalDate.of(2026, 12, 1);
-      LocalDate fim = LocalDate.of(2027, 1, 1);
-      when(repository.sumRendaMesAtualByIdUser(inicio, fim, idUser)).thenReturn(BigDecimal.ZERO);
-
-      assertThat(service.somaRendaMesAtual(inicio, fim, idUser)).isEqualByComparingTo(BigDecimal.ZERO);
-   }
+   // ---------- somaRendaDoMes ----------
 
    @Test
-   void somaRendaMesAtual_deveConsultarSomenteOUsuarioInformado() {
-      UUID outroUsuario = UUID.randomUUID();
-      LocalDate inicio = LocalDate.of(2026, 12, 1);
-      LocalDate fim = LocalDate.of(2027, 1, 1);
-      when(repository.sumRendaMesAtualByIdUser(inicio, fim, outroUsuario)).thenReturn(new BigDecimal("10.00"));
+   void somaRendaDoMes_deveSomarOLiquidoDasRendasAtivas() {
+      LocalDate mes = LocalDate.of(2026, 12, 1);
+      when(repository.findAtivasNoMes(mes, idUser)).thenReturn(List.of(
+            new Renda(idUser, "A", "A", new BigDecimal("4000.00"), mes, mes),
+            new Renda(idUser, "B", "B", new BigDecimal("200.50"), mes, null)));
 
-      service.somaRendaMesAtual(inicio, fim, outroUsuario);
-
-      verify(repository).sumRendaMesAtualByIdUser(inicio, fim, outroUsuario);
-      verify(repository, never()).sumRendaMesAtualByIdUser(inicio, fim, idUser);
-   }
-
-   // ---------- totalPorMesNoPeriodo ----------
-
-   @Test
-   void totalPorMesNoPeriodo_deveRepassarListaDoRepositoryParaOPeriodoEUsuario() {
-      LocalDate inicio = LocalDate.of(2026, 1, 1);
-      LocalDate fim = LocalDate.of(2027, 1, 1);
-      List<RendaTotalPorMesDTO> esperado = List.of(
-         new RendaTotalPorMesDTO(1, new BigDecimal("3500.25")),
-         new RendaTotalPorMesDTO(12, new BigDecimal("4000.00")));
-      when(repository.totalPorMesNoPeriodo(inicio, fim, idUser)).thenReturn(esperado);
-
-      List<RendaTotalPorMesDTO> totais = service.totalPorMesNoPeriodo(inicio, fim, idUser);
-
-      assertThat(totais).isEqualTo(esperado);
-      verify(repository).totalPorMesNoPeriodo(inicio, fim, idUser);
-   }
-
-   @Test
-   void totalPorMesNoPeriodo_semRendas_deveRetornarListaVazia() {
-      LocalDate inicio = LocalDate.of(2026, 1, 1);
-      LocalDate fim = LocalDate.of(2027, 1, 1);
-      when(repository.totalPorMesNoPeriodo(inicio, fim, idUser)).thenReturn(List.of());
-
-      assertThat(service.totalPorMesNoPeriodo(inicio, fim, idUser)).isEmpty();
+      assertThat(service.somaRendaDoMes(mes, idUser)).isEqualByComparingTo("4200.50");
+      verify(repository).findAtivasNoMes(mes, idUser);
    }
 
    // ---------- editarRenda ----------
@@ -196,6 +159,57 @@ class RendaServiceTest {
       assertThat(response.valorLiquido()).isEqualTo(new BigDecimal("900.00"));
       assertThat(response.mesReferencia()).isEqualTo(LocalDate.of(2026, 2, 1));
       verify(repository).saveAndFlush(renda);
+   }
+
+   @Test
+   void editarRenda_comVigencia_deveEncerrarAAntigaECriarUmaNova() {
+      UUID idRenda = UUID.randomUUID();
+      Renda antiga = novaRenda("Salario", "3000.00");
+      when(repository.findByIdRendaAndIdUser(idRenda, idUser)).thenReturn(Optional.of(antiga));
+      when(repository.saveAndFlush(any(Renda.class))).thenAnswer(inv -> inv.getArgument(0));
+      RendaUpdateDTO dto = new RendaUpdateDTO("Salario", "Com aumento", new BigDecimal("3500.00"),
+         LocalDate.of(2026, 1, 1), null, LocalDate.of(2026, 6, 15));
+
+      RendaResponseDTO response = service.editarRenda(dto, idRenda, userData);
+
+      assertThat(antiga.getMesFim()).isEqualTo(LocalDate.of(2026, 5, 1));
+      assertThat(antiga.getValorLiquido()).isEqualByComparingTo("3000.00");
+      assertThat(response.mesReferencia()).isEqualTo(LocalDate.of(2026, 6, 1));
+      assertThat(response.mesFim()).isNull();
+      assertThat(response.valorLiquido()).isEqualByComparingTo("3500.00");
+      verify(repository).save(antiga);
+   }
+
+   @Test
+   void editarRenda_comVigenciaNoMesInicial_deveEditarARendaNoLugar() {
+      UUID idRenda = UUID.randomUUID();
+      Renda renda = novaRenda("Salario", "3000.00");
+      when(repository.findByIdRendaAndIdUser(idRenda, idUser)).thenReturn(Optional.of(renda));
+      RendaUpdateDTO dto = new RendaUpdateDTO("Salario", "Corrigido", new BigDecimal("3100.00"),
+         LocalDate.of(2026, 1, 1), null, LocalDate.of(2026, 1, 1));
+
+      service.editarRenda(dto, idRenda, userData);
+
+      assertThat(renda.getMesFim()).isNull();
+      assertThat(renda.getValorLiquido()).isEqualByComparingTo("3100.00");
+      verify(repository, never()).save(any());
+   }
+
+   @Test
+   void editarRenda_comVigenciaDepoisDoFim_deveLancarExcecaoSemSalvar() {
+      UUID idRenda = UUID.randomUUID();
+      Renda renda = new Renda(idUser, "Freela", "Descricao", new BigDecimal("900.00"),
+         LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 1));
+      when(repository.findByIdRendaAndIdUser(idRenda, idUser)).thenReturn(Optional.of(renda));
+      RendaUpdateDTO dto = new RendaUpdateDTO("Freela", "Descricao", new BigDecimal("1000.00"),
+         LocalDate.of(2026, 1, 1), null, LocalDate.of(2026, 6, 1));
+
+      assertThatThrownBy(() -> service.editarRenda(dto, idRenda, userData))
+         .isInstanceOf(ValorInvalidoException.class);
+
+      assertThat(renda.getMesFim()).isEqualTo(LocalDate.of(2026, 3, 1));
+      verify(repository, never()).save(any());
+      verify(repository, never()).saveAndFlush(any());
    }
 
    @Test

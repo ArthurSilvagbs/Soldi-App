@@ -251,6 +251,36 @@ class RendaIntegrationTest extends IntegrationTestBase {
    }
 
    @Test
+   void listar_comPageNumberEPageSize_deveRetornarAPaginaPedidaEOsMetadados() throws Exception {
+      String auth = autenticar("arthur@email.com");
+      for (int valor = 1; valor <= 5; valor++) {
+         criarRenda(auth, "Renda " + valor, valor + ".00");
+      }
+
+      mvc.perform(get("/renda").param("pageNumber", "2").param("pageSize", "2").header("Authorization", auth))
+         .andExpect(status().isOk())
+         .andExpect(jsonPath("$.content.length()").value(2))
+         .andExpect(jsonPath("$.content[0].nome").value("Renda 3"))
+         .andExpect(jsonPath("$.content[1].nome").value("Renda 2"))
+         .andExpect(jsonPath("$.number").value(1))
+         .andExpect(jsonPath("$.size").value(2))
+         .andExpect(jsonPath("$.totalElements").value(5))
+         .andExpect(jsonPath("$.totalPages").value(3));
+   }
+
+   @Test
+   void listar_comParametrosInvalidos_deveRetornar400() throws Exception {
+      String auth = autenticar("arthur@email.com");
+
+      mvc.perform(get("/renda").param("pageNumber", "0").header("Authorization", auth))
+         .andExpect(status().isBadRequest());
+      mvc.perform(get("/renda").param("pageSize", "51").header("Authorization", auth))
+         .andExpect(status().isBadRequest());
+      mvc.perform(get("/renda").param("pageSize", "abc").header("Authorization", auth))
+         .andExpect(status().isBadRequest());
+   }
+
+   @Test
    void buscarEditarExcluir_rendaInexistenteOuDeOutroUsuario_deveRetornar404() throws Exception {
       String authA = autenticar("a@email.com");
       String authB = autenticar("b@email.com");

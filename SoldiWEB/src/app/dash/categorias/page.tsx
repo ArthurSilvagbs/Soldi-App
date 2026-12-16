@@ -6,6 +6,7 @@ import { FormModal } from "@/components/form-modal";
 import { PaginaCadastro } from "@/components/pagina-cadastro";
 import type { Coluna } from "@/components/tabela";
 import { categoriaDeleteById, categoriaGetAll, categoriaPost, categoriaPutById } from "@/lib/api";
+import { paginaUnica } from "@/lib/pagina";
 import type { Categoria } from "../tipos";
 
 const COLUNAS: Coluna<Categoria>[] = [{ titulo: "Nome", valor: (categoria) => categoria.nome }];
@@ -13,7 +14,7 @@ const COLUNAS: Coluna<Categoria>[] = [{ titulo: "Nome", valor: (categoria) => ca
 /** A API não garante ordem: sem isso, a categoria editada pula de lugar. */
 async function listarCategorias() {
   const lista: Categoria[] = await categoriaGetAll();
-  return lista.toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return paginaUnica(lista.toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR")));
 }
 
 export default function CategoriasPage() {
@@ -23,7 +24,7 @@ export default function CategoriasPage() {
       descricao="Organize seus gastos por categoria."
       tituloLista="Suas categorias"
       textoNovo="Nova categoria"
-      textoVazio="Nenhuma categoria cadastrada ainda."
+      textoVazio="Nenhuma categoria cadastrada."
       tituloExclusao="Excluir categoria"
       colunas={COLUNAS}
       listar={listarCategorias}
@@ -43,13 +44,15 @@ function FormCategoria({ item, aoConcluir, aoFechar }: PropsForm) {
   return (
     <FormModal
       titulo={item ? "Editar categoria" : "Cadastrar categoria"}
-      subtitulo={item ? "Altere o nome da categoria." : "Dê um nome para agrupar seus gastos."}
+      subtitulo={item ? "Atualize o nome da categoria." : "Informe o nome da categoria."}
       acao={item ? "Salvar" : "Cadastrar"}
       enviar={() => (item ? categoriaPutById(item.idCategoria, nome) : categoriaPost(nome))}
       aoConcluir={aoConcluir}
       aoFechar={aoFechar}
     >
-      <Campo rotulo="Nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
+      <div className="sm:col-span-2">
+        <Campo rotulo="Nome" name="nome" autoFocus maxLength={255} value={nome} onChange={(e) => setNome(e.target.value)} />
+      </div>
     </FormModal>
   );
 }

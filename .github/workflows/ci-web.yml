@@ -1,0 +1,38 @@
+name: CI web
+
+on:
+  push:
+    branches: [develop]
+    paths: ['SoldiWEB/**', '.github/workflows/ci-web.yml']
+  pull_request:
+    branches: [develop]
+    paths: ['SoldiWEB/**', '.github/workflows/ci-web.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build:
+    name: Lint e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: SoldiWEB
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SoldiWEB/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

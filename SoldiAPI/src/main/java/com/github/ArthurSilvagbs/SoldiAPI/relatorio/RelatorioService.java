@@ -8,7 +8,6 @@ import com.github.ArthurSilvagbs.SoldiAPI.relatorio.dto.EvolucaoMensalResponseDT
 import com.github.ArthurSilvagbs.SoldiAPI.relatorio.dto.ResumoDespesasMesResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.relatorio.dto.ResumoReceitasMesResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.RendaService;
-import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaTotalPorMesDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.security.JWTUserData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,11 +47,7 @@ public class RelatorioService {
 
    @Transactional(readOnly = true)
    public ResumoReceitasMesResponseDTO resumoReceitasMesResponseDTO(JWTUserData userData) {
-      YearMonth mes = YearMonth.now();
-      LocalDate inicio = mes.atDay(1);
-      LocalDate fim = mes.plusMonths(1).atDay(1);
-
-      BigDecimal valor = rendaService.somaRendaMesAtual(inicio, fim, userData.idUsuario());
+      BigDecimal valor = rendaService.somaRendaDoMes(YearMonth.now().atDay(1), userData.idUsuario());
 
       return new ResumoReceitasMesResponseDTO(valor);
    }
@@ -84,12 +79,14 @@ public class RelatorioService {
 
       Map<Integer, BigDecimal> despesas = gastoService.totalPorMesNoPeriodo(inicio, fim, idUser).stream()
          .collect(Collectors.toMap(GastoTotalPorMesDTO::mes, GastoTotalPorMesDTO::total));
-      Map<Integer, BigDecimal> receitas = rendaService.totalPorMesNoPeriodo(inicio, fim, idUser).stream()
-         .collect(Collectors.toMap(RendaTotalPorMesDTO::mes, RendaTotalPorMesDTO::total));
+      YearMonth mesAtual = YearMonth.now();
 
       return IntStream.rangeClosed(MES_MINIMO, MES_MAXIMO)
          .mapToObj(mes -> {
-            BigDecimal receita = receitas.getOrDefault(mes, BigDecimal.ZERO);
+            YearMonth mesDoAno = YearMonth.of(ano, mes);
+            BigDecimal receita = mesDoAno.isAfter(mesAtual)
+               ? BigDecimal.ZERO
+               : rendaService.somaRendaDoMes(mesDoAno.atDay(1), idUser);
             BigDecimal despesa = despesas.getOrDefault(mes, BigDecimal.ZERO);
             return new EvolucaoMensalResponseDTO(mes, receita, despesa, receita.subtract(despesa));
          })

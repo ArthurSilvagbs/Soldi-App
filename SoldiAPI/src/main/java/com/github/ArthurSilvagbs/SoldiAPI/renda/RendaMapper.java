@@ -1,9 +1,12 @@
 package com.github.ArthurSilvagbs.SoldiAPI.renda;
 
+import com.github.ArthurSilvagbs.SoldiAPI.renda.clt.RendaCLT;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.renda.dto.RendaResponseDTO;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.UUID;
 
 @Component
@@ -15,8 +18,13 @@ public class RendaMapper {
          dto.nome(),
          dto.descricao(),
          dto.valorLiquido(),
-         dto.mesReferencia().withDayOfMonth(1)
+         dto.mesReferencia().withDayOfMonth(1),
+         primeiroDiaDoMes(dto.mesFim())
       );
+   }
+
+   public LocalDate primeiroDiaDoMes(LocalDate data) {
+      return data == null ? null : data.withDayOfMonth(1);
    }
 
    public RendaResponseDTO mapearParaResponse(Renda renda) {
@@ -25,9 +33,11 @@ public class RendaMapper {
          renda.getIdUser(),
          renda.getNome(),
          renda.getDescricao(),
-         renda.getValorLiquido(),
+         renda.liquidoDoMes(renda.mesDeCalculo(YearMonth.now())),
          renda.getMesReferencia(),
-         renda.getCreatedAt()
+         renda.getMesFim(),
+         renda.getCreatedAt(),
+         renda instanceof RendaCLT ? "CLT" : "GENERICA"
       );
    }
 

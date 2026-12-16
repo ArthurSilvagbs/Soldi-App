@@ -12,6 +12,8 @@ public record RendaResponseDTO(
    String descricao,
    BigDecimal valorLiquido,
    LocalDate mesReferencia,
-   LocalDateTime createdAt
+   LocalDate mesFim,
+   LocalDateTime createdAt,
+   String tipo
 ) {
 }
