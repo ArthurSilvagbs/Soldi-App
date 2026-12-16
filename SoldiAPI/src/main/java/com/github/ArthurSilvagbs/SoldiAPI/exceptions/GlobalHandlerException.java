@@ -30,7 +30,13 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalHandlerException {
 
-   @ExceptionHandler({EmailJaExistenteException.class, EntidadeDuplicadaException.class, CategoriaEmUsoException.class})
+   @ExceptionHandler({
+      EmailJaExistenteException.class,
+      EntidadeDuplicadaException.class,
+      CategoriaEmUsoException.class,
+      LimiteInsuficienteException.class,
+      FaturaJaPagaException.class
+   })
    public ResponseEntity<ErrorResponse> handlerDuplicado(
       RuntimeException e,
       HttpServletRequest request

@@ -32,7 +32,10 @@ public abstract class IntegrationTestBase {
    void limparBanco() {
       jdbc.execute("DELETE FROM renda");
       jdbc.execute("DELETE FROM gasto");
+      jdbc.execute("DELETE FROM item_fatura");
+      jdbc.execute("DELETE FROM fatura");
       jdbc.execute("DELETE FROM categoria");
+      jdbc.execute("DELETE FROM cartao");
       jdbc.execute("DELETE FROM users");
    }
 
