@@ -1,0 +1,51 @@
+.cartao-cena { perspective: 1000px; }
+
+.cartao-giro {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.586;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: cartao-entrar 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.cartao-giro:focus-visible { outline: 2px solid var(--destaque); outline-offset: 6px; border-radius: 1rem; }
+
+.cartao-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  color: white;
+  text-align: left;
+  backface-visibility: hidden;
+}
+
+.cartao-verso { transform: rotateY(180deg); }
+
+.cartao-bola {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.09);
+  animation: cartao-flutuar 7s ease-in-out infinite alternate;
+}
+
+.cartao-dado { position: absolute; border-radius: 5px; background: rgb(255 255 255 / 0.24); }
+
+.cartao-brilho {
+  position: absolute;
+  top: -30%;
+  left: -45%;
+  width: 22%;
+  height: 160%;
+  background: rgb(255 255 255 / 0.13);
+  transform: rotate(18deg);
+  animation: cartao-brilhar 5s ease-in-out 1s infinite;
+}
+
+@keyframes cartao-entrar { from { opacity: 0; transform: translateY(40px) rotateY(-50deg); } }
+@keyframes cartao-flutuar { to { transform: translate(-18px, 14px) scale(1.08); } }
+@keyframes cartao-brilhar { 0% { left: -45%; } 35%, 100% { left: 130%; } }

@@ -41,6 +41,44 @@ export type RendaCLT = {
   valorLiquido: number;
 };
 
+export type Cartao = {
+  idCartao: string;
+  nome: string;
+  limite: number;
+  diaFechamento: number;
+  diaVencimento: number;
+  cor: string;
+};
+
+export type ItemFatura = {
+  idItemFatura: string;
+  idCompra: string;
+  idCategoria: string;
+  descricao: string;
+  valor: number;
+  dataCompra: string;
+  numeroParcela: number;
+  totalParcelas: number;
+  assinatura: boolean;
+};
+
+export type Assinatura = {
+  idAssinatura: string;
+  idCategoria: string;
+  descricao: string;
+  valor: number;
+  proximaCobranca: string;
+};
+
+export type Fatura = {
+  idFatura: string;
+  dataVencimento: string;
+  paga: boolean;
+  dataPagamento: string | null;
+  total: number;
+  itens: ItemFatura[];
+};
+
 export type EvolucaoMensal = { mes: number; receitas: number; despesas: number; saldo: number };
 
 export type DespesaPorCategoria = { idCategoria: string; nomeCategoria: string; total: number };

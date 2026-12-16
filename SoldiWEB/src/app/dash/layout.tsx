@@ -16,9 +16,13 @@ const TEMAS = [
 const NAV = [
   { href: "/dash", nome: "Dashboard", icone: "dashboard" },
   { href: "/dash/gastos", nome: "Gastos", icone: "recibo" },
+  { href: "/dash/cartoes", nome: "Cartões", icone: "cartao" },
   { href: "/dash/categorias", nome: "Categorias", icone: "etiqueta" },
   { href: "/dash/renda", nome: "Renda", icone: "carteira" },
 ] as const;
+
+const estaNaSecao = (pathname: string, href: string) =>
+  pathname === href || (href !== "/dash" && pathname.startsWith(`${href}/`));
 
 export default function DashLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -28,7 +32,7 @@ export default function DashLayout({ children }: { children: ReactNode }) {
   const [lateralAberta, setLateralAberta] = useState(true);
 
   const nomeNaBarra = `whitespace-nowrap transition-opacity duration-200 ${lateralAberta ? "opacity-100" : "opacity-0"}`;
-  const paginaAtual = NAV.find((item) => item.href === pathname)?.nome ?? "";
+  const paginaAtual = NAV.find((item) => estaNaSecao(pathname, item.href))?.nome ?? "";
 
   useEffect(() => {
     if (temSessao === false) router.replace("/login");
@@ -54,10 +58,10 @@ export default function DashLayout({ children }: { children: ReactNode }) {
             <Link
               key={href}
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={estaNaSecao(pathname, href) ? "page" : undefined}
               title={lateralAberta ? undefined : nome}
               className={`flex h-12 items-center gap-3 rounded-xl pl-[0.97rem] text-sm font-medium ${
-                pathname === href ? "bg-(--destaque-fundo) text-(--destaque-texto)" : "text-(--apagado) hover:bg-(--suave)"
+                estaNaSecao(pathname, href) ? "bg-(--destaque-fundo) text-(--destaque-texto)" : "text-(--apagado) hover:bg-(--suave)"
               }`}
             >
               <span className="shrink-0">
@@ -139,15 +143,15 @@ export default function DashLayout({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-(--linha) bg-(--lateral) px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-(--linha) bg-(--lateral) px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
       >
         {NAV.map(({ href, nome, icone }) => (
           <Link
             key={href}
             href={href}
-            aria-current={pathname === href ? "page" : undefined}
+            aria-current={estaNaSecao(pathname, href) ? "page" : undefined}
             className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium ${
-              pathname === href ? "bg-(--destaque-fundo) text-(--destaque-texto)" : "text-(--apagado)"
+              estaNaSecao(pathname, href) ? "bg-(--destaque-fundo) text-(--destaque-texto)" : "text-(--apagado)"
             }`}
           >
             <Icone nome={icone} />
