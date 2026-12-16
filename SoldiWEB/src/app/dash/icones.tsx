@@ -13,6 +13,7 @@ const caminhos = {
   proxima: "M9 6l6 6-6 6",
   ultima: "M6 17l5-5-5-5M13 17l5-5-5-5",
   carteira: "M4 6h14a1 1 0 011 1v2M4 6a2 2 0 00-2 2v10a2 2 0 002 2h15a1 1 0 001-1v-9a1 1 0 00-1-1H4a2 2 0 01-2-2zM16 14.5h.01",
+  cartao: "M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zM2 10h20M6 15h4",
   lapis: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
   lixeira: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   fechar: "M6 6l12 12M18 6L6 18",

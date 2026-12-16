@@ -1,4 +1,4 @@
-import type { Gasto, Renda, RendaCLT } from "@/app/dash/tipos";
+import type { Cartao, Fatura, Gasto, Renda, RendaCLT } from "@/app/dash/tipos";
 import { criarErroDaApi, ErroDeRede, ErroDeSessao } from "./erros";
 import { paginaDaApi } from "./pagina";
 
@@ -422,6 +422,143 @@ export async function gastoDeleteById(id: string) {
 
     if (!response.ok) {
         throw await erroDaApi(response, "Não foi possível excluir o gasto. Tente de novo.");
+    }
+}
+
+//===== CARTAO =====
+
+type DadosCartao = { nome: string; limite: number; diaFechamento: number; diaVencimento: number; cor: string };
+
+export async function cartaoPost(dados: DadosCartao) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/cartao`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível cadastrar o cartão. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function cartaoGetAll(): Promise<Cartao[]> {
+
+    const response = await fetchAutenticado(`${URL_BASE}/cartao`);
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível carregar os cartões.");
+    }
+
+    return await response.json();
+}
+
+export async function cartaoGetById(id: string): Promise<Cartao> {
+
+    const response = await fetchAutenticado(`${URL_BASE}/cartao/${id}`);
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível carregar o cartão.");
+    }
+
+    return await response.json();
+}
+
+export async function cartaoPutById(id: string, dados: DadosCartao) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/cartao/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível salvar o cartão. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function cartaoDeleteById(id: string) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/cartao/${id}`, {
+        method: "DELETE"
+    });
+
+    if (!response.ok) {
+        const padrao = response.status === 409
+            ? "Este cartão possui faturas e não pode ser excluído."
+            : "Não foi possível excluir o cartão. Tente de novo.";
+        throw await erroDaApi(response, padrao);
+    }
+}
+
+//===== FATURA =====
+
+type DadosCompra = {
+    idCartao: string;
+    idCategoria: string;
+    descricao: string;
+    valor: number;
+    parcelas: number;
+    dataCompra: string;
+};
+
+export async function faturaGetByCartao(idCartao: string): Promise<Fatura[]> {
+
+    const response = await fetchAutenticado(`${URL_BASE}/fatura/cartao/${idCartao}`);
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível carregar as faturas.");
+    }
+
+    return await response.json();
+}
+
+export async function faturaPagar(id: string) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/fatura/${id}/pagar`, {
+        method: "POST"
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível registrar o pagamento. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function compraPost(dados: DadosCompra) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/fatura/compra`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível registrar a compra. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function compraDeleteById(idCompra: string) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/fatura/compra/${idCompra}`, {
+        method: "DELETE"
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível excluir a compra. Tente de novo.");
     }
 }
 

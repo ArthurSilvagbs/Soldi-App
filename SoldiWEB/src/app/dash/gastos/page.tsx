@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Campo, CampoLista, CampoReais } from "@/components/campo";
-import { ErroComRetentativa } from "@/components/erro-com-retentativa";
+import { useState } from "react";
+import { Campo, CampoReais } from "@/components/campo";
+import { CampoCategoria } from "@/components/campo-categoria";
 import { FormModal } from "@/components/form-modal";
 import { PaginaCadastro } from "@/components/pagina-cadastro";
 import type { Coluna } from "@/components/tabela";
 import { categoriaGetAll, gastoDeleteById, gastoGetAll, gastoPost, gastoPutById } from "@/lib/api";
-import { mensagemDeErro } from "@/lib/erros";
 import type { Pagina } from "@/lib/pagina";
 import { dataCompleta, reais } from "../formatar";
 import type { Categoria, Gasto } from "../tipos";
@@ -67,17 +65,6 @@ function FormGasto({ item, aoConcluir, aoFechar }: PropsForm) {
   const [centavos, setCentavos] = useState(item ? Math.round(item.valor * 100) : 0);
   // Gasto novo já vem com hoje. O formato "sv-SE" é AAAA-MM-DD no fuso local (toISOString usaria UTC).
   const [data, setData] = useState(() => item?.data ?? new Date().toLocaleDateString("sv-SE"));
-  const [categorias, setCategorias] = useState<Categoria[] | null>(null);
-  const [erroCategorias, setErroCategorias] = useState("");
-
-  const carregarCategorias = () =>
-    categoriaGetAll()
-      .then((lista: Categoria[]) => setCategorias(lista.toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))))
-      .catch((falha) => setErroCategorias(mensagemDeErro(falha)));
-
-  useEffect(() => {
-    carregarCategorias();
-  }, []);
 
   function salvar() {
     const dados = { idCategoria, descricao, valor: centavos / 100, data };
@@ -96,33 +83,7 @@ function FormGasto({ item, aoConcluir, aoFechar }: PropsForm) {
       <div className="sm:col-span-2">
         <Campo rotulo="Descrição" name="descricao" autoFocus maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
       </div>
-      <div className="space-y-4">
-        <CampoLista rotulo="Categoria" name="idCategoria" vazio="Selecione" value={idCategoria} onChange={(e) => setIdCategoria(e.target.value)}>
-          {categorias?.map((categoria) => (
-            <option key={categoria.idCategoria} value={categoria.idCategoria}>
-              {categoria.nome}
-            </option>
-          ))}
-        </CampoLista>
-        {erroCategorias && (
-          <ErroComRetentativa
-            mensagem={erroCategorias}
-            aoTentar={() => {
-              setErroCategorias("");
-              carregarCategorias();
-            }}
-          />
-        )}
-        {categorias?.length === 0 && (
-          <p className="text-[13px] text-(--apagado)">
-            Você ainda não tem categorias.{" "}
-            <Link href="/dash/categorias" className="font-semibold text-(--destaque-texto) underline">
-              Cadastre uma primeiro
-            </Link>
-            .
-          </p>
-        )}
-      </div>
+      <CampoCategoria valor={idCategoria} aoMudar={setIdCategoria} />
       <CampoReais rotulo="Valor" nome="valor" centavos={centavos} aoMudar={setCentavos} />
       <Campo rotulo="Data" name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
     </FormModal>

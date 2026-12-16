@@ -22,5 +22,7 @@ export function useDados<T>(buscar: () => Promise<T>) {
     setTentativa((atual) => atual + 1);
   }
 
-  return { ...estado, recarregar };
+  const atualizar = () => setTentativa((atual) => atual + 1);
+
+  return { ...estado, recarregar, atualizar };
 }
