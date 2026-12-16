@@ -1,5 +1,6 @@
 package com.github.ArthurSilvagbs.SoldiAPI.fatura;
 
+import com.github.ArthurSilvagbs.SoldiAPI.assinatura.Assinatura;
 import com.github.ArthurSilvagbs.SoldiAPI.cartao.CartaoService;
 import com.github.ArthurSilvagbs.SoldiAPI.cartao.dto.CartaoResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.categoria.CategoriaService;
@@ -55,12 +56,30 @@ public class FaturaService {
 
       for (int numero = 1; numero <= dto.parcelas(); numero++) {
          Fatura fatura = buscarOuCriarFatura(cartao, mesPrimeiraFatura.plusMonths(numero - 1));
+
+         if (fatura.isPaga()) {
+            throw new FaturaJaPagaException("A fatura desta compra já foi paga.");
+         }
+
          itens.add(mapper.mapearParaItem(fatura, idCompra, numero, valores.get(numero - 1), dto));
       }
 
       return itemRepository.saveAllAndFlush(itens).stream()
          .map(mapper::mapearParaResponse)
          .toList();
+   }
+
+   @Transactional
+   public void registrarCobranca(Assinatura assinatura, CartaoResponseDTO cartao) {
+      YearMonth mes = mesDaPrimeiraFatura(cartao, assinatura.getProximaCobranca());
+      Fatura fatura = buscarOuCriarFatura(cartao, mes);
+
+      while (fatura.isPaga()) {
+         mes = mes.plusMonths(1);
+         fatura = buscarOuCriarFatura(cartao, mes);
+      }
+
+      itemRepository.save(mapper.mapearParaItem(fatura, assinatura));
    }
 
    @Transactional(readOnly = true)
@@ -121,6 +140,15 @@ public class FaturaService {
       excluirFaturasVazias(faturas, idsFatura);
    }
 
+   @Transactional(readOnly = true)
+   public void verificarLimite(CartaoResponseDTO cartao, BigDecimal valorCompra) {
+      BigDecimal emAberto = itemRepository.sumValorEmAbertoByIdCartao(cartao.idCartao());
+
+      if (emAberto.add(valorCompra).compareTo(cartao.limite()) > 0) {
+         throw new LimiteInsuficienteException("Limite do cartão insuficiente.");
+      }
+   }
+
    private void excluirFaturasVazias(List<Fatura> faturas, List<UUID> idsFatura) {
       Set<UUID> idsComItens = itemRepository.findByIdsFatura(idsFatura).stream()
          .map(ItemFatura::getIdFatura)
@@ -129,14 +157,6 @@ public class FaturaService {
       repository.deleteAllInBatch(faturas.stream()
          .filter(fatura -> !idsComItens.contains(fatura.getIdFatura()))
          .toList());
-   }
-
-   private void verificarLimite(CartaoResponseDTO cartao, BigDecimal valorCompra) {
-      BigDecimal emAberto = itemRepository.sumValorEmAbertoByIdCartao(cartao.idCartao());
-
-      if (emAberto.add(valorCompra).compareTo(cartao.limite()) > 0) {
-         throw new LimiteInsuficienteException("Limite do cartão insuficiente.");
-      }
    }
 
    private List<BigDecimal> dividirEmParcelas(BigDecimal valorTotal, int parcelas) {
@@ -167,15 +187,9 @@ public class FaturaService {
    }
 
    private Fatura buscarOuCriarFatura(CartaoResponseDTO cartao, YearMonth mes) {
-      Fatura fatura = repository.findByIdCartaoNoPeriodo(cartao.idCartao(), mes.atDay(1), mes.plusMonths(1).atDay(1))
+      return repository.findByIdCartaoNoPeriodo(cartao.idCartao(), mes.atDay(1), mes.plusMonths(1).atDay(1))
          .orElseGet(() -> repository.save(
             new Fatura(cartao.idUser(), cartao.idCartao(), diaDoMes(mes, cartao.diaVencimento()))));
-
-      if (fatura.isPaga()) {
-         throw new FaturaJaPagaException("A fatura desta compra já foi paga.");
-      }
-
-      return fatura;
    }
 
    private LocalDate diaDoMes(YearMonth mes, int dia) {

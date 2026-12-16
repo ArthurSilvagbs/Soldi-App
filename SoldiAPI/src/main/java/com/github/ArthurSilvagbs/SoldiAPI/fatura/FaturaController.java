@@ -1,5 +1,6 @@
 package com.github.ArthurSilvagbs.SoldiAPI.fatura;
 
+import com.github.ArthurSilvagbs.SoldiAPI.assinatura.AssinaturaService;
 import com.github.ArthurSilvagbs.SoldiAPI.exceptions.dtos.ErrorResponse;
 import com.github.ArthurSilvagbs.SoldiAPI.fatura.dto.CompraCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.fatura.dto.FaturaResponseDTO;
@@ -29,6 +30,7 @@ import java.util.UUID;
 public class FaturaController {
 
    private final FaturaService service;
+   private final AssinaturaService assinaturaService;
 
    @Operation(summary = "Registrar compra no cartão", description = "Distribui a compra nas faturas do cartão, com um item por parcela. A compra só vira gasto quando a fatura é paga.")
    @ApiResponse(responseCode = "201", description = "Compra registrada", useReturnTypeSchema = true)
@@ -72,7 +74,7 @@ public class FaturaController {
       return ResponseEntity.ok(service.buscarFaturaPorId(id, userData));
    }
 
-   @Operation(summary = "Listar faturas do cartão", description = "Retorna as faturas do cartão em ordem de vencimento, incluindo as dos próximos meses. Sem faturas, retorna uma lista vazia.")
+   @Operation(summary = "Listar faturas do cartão", description = "Retorna as faturas do cartão em ordem de vencimento, incluindo as dos próximos meses. Antes, lança as cobranças pendentes das assinaturas. Sem faturas, retorna uma lista vazia.")
    @ApiResponse(responseCode = "200", description = "Faturas listadas", useReturnTypeSchema = true)
    @ApiResponse(responseCode = "400", description = "ID fora do formato UUID", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
    @ApiResponse(responseCode = "401", description = "Token inválido ou ausente", content = @Content)
@@ -82,6 +84,7 @@ public class FaturaController {
       @PathVariable("idCartao") UUID idCartao,
       @AuthenticationPrincipal JWTUserData userData
    ) {
+      assinaturaService.lancarCobrancasPendentes(idCartao, userData);
       return ResponseEntity.ok(service.buscarFaturasDoCartao(idCartao, userData));
    }
 

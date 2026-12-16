@@ -223,8 +223,8 @@ class FaturaServiceTest {
       when(repository.findByIdFaturaAndIdUserComTrava(idFatura, idUser)).thenReturn(Optional.of(fatura));
       when(repository.saveAndFlush(fatura)).thenReturn(fatura);
       when(itemRepository.findByIdsFatura(List.of(idFatura))).thenReturn(List.of(
-         new ItemFatura(idUser, idFatura, UUID.randomUUID(), idCategoria, "Notebook", new BigDecimal("300.00"), dataCompra, 1, 3),
-         new ItemFatura(idUser, idFatura, UUID.randomUUID(), idCategoria, "Mercado", new BigDecimal("50.00"), dataCompra, 1, 1)));
+         new ItemFatura(idUser, idFatura, UUID.randomUUID(), idCategoria, "Notebook", new BigDecimal("300.00"), dataCompra, 1, 3, false),
+         new ItemFatura(idUser, idFatura, UUID.randomUUID(), idCategoria, "Mercado", new BigDecimal("50.00"), dataCompra, 1, 1, false)));
 
       FaturaResponseDTO response = service.pagarFatura(idFatura, userData);
 

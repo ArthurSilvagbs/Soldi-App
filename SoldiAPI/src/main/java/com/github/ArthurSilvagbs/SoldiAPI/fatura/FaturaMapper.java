@@ -1,5 +1,6 @@
 package com.github.ArthurSilvagbs.SoldiAPI.fatura;
 
+import com.github.ArthurSilvagbs.SoldiAPI.assinatura.Assinatura;
 import com.github.ArthurSilvagbs.SoldiAPI.fatura.dto.CompraCreateDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.fatura.dto.FaturaResponseDTO;
 import com.github.ArthurSilvagbs.SoldiAPI.fatura.dto.ItemFaturaResponseDTO;
@@ -24,7 +25,23 @@ public class FaturaMapper {
          valor,
          dto.dataCompra(),
          numeroParcela,
-         dto.parcelas()
+         dto.parcelas(),
+         false
+      );
+   }
+
+   public ItemFatura mapearParaItem(Fatura fatura, Assinatura assinatura) {
+      return new ItemFatura(
+         fatura.getIdUser(),
+         fatura.getIdFatura(),
+         UUID.randomUUID(),
+         assinatura.getIdCategoria(),
+         assinatura.getDescricao(),
+         assinatura.getValor(),
+         assinatura.getProximaCobranca(),
+         1,
+         1,
+         true
       );
    }
 
@@ -51,7 +68,8 @@ public class FaturaMapper {
          item.getValor(),
          item.getDataCompra(),
          item.getNumeroParcela(),
-         item.getTotalParcelas()
+         item.getTotalParcelas(),
+         item.isAssinatura()
       );
    }
 

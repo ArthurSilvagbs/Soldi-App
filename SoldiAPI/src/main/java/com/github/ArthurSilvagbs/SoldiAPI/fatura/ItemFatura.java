@@ -48,6 +48,9 @@ public class ItemFatura {
    @Column(name = "total_parcelas", nullable = false)
    private Integer totalParcelas;
 
+   @Column(name = "assinatura", nullable = false, updatable = false)
+   private boolean assinatura;
+
    @CreationTimestamp
    @Column(name = "created_at", updatable = false)
    private LocalDateTime createdAt;
@@ -65,7 +68,8 @@ public class ItemFatura {
       BigDecimal valor,
       LocalDate dataCompra,
       Integer numeroParcela,
-      Integer totalParcelas
+      Integer totalParcelas,
+      boolean assinatura
    ) {
       this.idUser = idUser;
       this.idFatura = idFatura;
@@ -76,5 +80,6 @@ public class ItemFatura {
       this.dataCompra = dataCompra;
       this.numeroParcela = numeroParcela;
       this.totalParcelas = totalParcelas;
+      this.assinatura = assinatura;
    }
 }

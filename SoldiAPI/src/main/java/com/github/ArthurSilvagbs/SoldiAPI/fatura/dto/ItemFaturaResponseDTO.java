@@ -13,6 +13,7 @@ public record ItemFaturaResponseDTO(
    BigDecimal valor,
    LocalDate dataCompra,
    Integer numeroParcela,
-   Integer totalParcelas
+   Integer totalParcelas,
+   boolean assinatura
 ) {
 }
