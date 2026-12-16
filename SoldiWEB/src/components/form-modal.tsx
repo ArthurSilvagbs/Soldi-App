@@ -10,6 +10,7 @@ type Props = {
   titulo: string;
   subtitulo?: string;
   acao: string;
+  voltar?: string;
   /** Pinta o botão principal de vermelho (exclusão). */
   perigo?: boolean;
   estreito?: boolean;
@@ -19,7 +20,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function FormModal({ titulo, subtitulo, acao, perigo, estreito = perigo, enviar, aoConcluir, aoFechar, children }: Props) {
+export function FormModal({ titulo, subtitulo, acao, voltar = "Cancelar", perigo, estreito = perigo, enviar, aoConcluir, aoFechar, children }: Props) {
   const { erro, erros, enviando, aoEnviar, limpar } = useEnvio(enviar, () => {
     aoConcluir();
     aoFechar();
@@ -37,7 +38,7 @@ export function FormModal({ titulo, subtitulo, acao, perigo, estreito = perigo, 
           )}
           <div className="flex justify-end gap-3 pt-1 sm:col-span-2">
             <button type="button" onClick={aoFechar} className={BOTAO_CANCELAR}>
-              Cancelar
+              {voltar}
             </button>
             <button type="submit" disabled={enviando} className={`${BOTAO_CONFIRMAR} ${perigo ? "bg-(--ruim)" : "bg-(--destaque)"}`}>
               {enviando ? "Aguarde..." : acao}

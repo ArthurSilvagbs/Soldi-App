@@ -59,6 +59,15 @@ export type ItemFatura = {
   dataCompra: string;
   numeroParcela: number;
   totalParcelas: number;
+  assinatura: boolean;
+};
+
+export type Assinatura = {
+  idAssinatura: string;
+  idCategoria: string;
+  descricao: string;
+  valor: number;
+  proximaCobranca: string;
 };
 
 export type Fatura = {

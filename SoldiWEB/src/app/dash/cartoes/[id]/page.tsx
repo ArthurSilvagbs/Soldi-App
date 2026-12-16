@@ -7,25 +7,36 @@ import { Aviso } from "@/components/aviso";
 import { CartaoVisual } from "@/components/cartao-visual";
 import { ErroComRetentativa } from "@/components/erro-com-retentativa";
 import { FormModal } from "@/components/form-modal";
-import { cartaoGetById, categoriaGetAll, compraDeleteById, faturaGetByCartao, faturaPagar } from "@/lib/api";
+import {
+  assinaturaDeleteById,
+  assinaturaGetByCartao,
+  cartaoGetById,
+  categoriaGetAll,
+  compraDeleteById,
+  faturaGetByCartao,
+  faturaPagar,
+} from "@/lib/api";
 import { CARTAO } from "../../cartoes";
 import { dataCompleta, reais } from "../../formatar";
 import { Icone } from "../../icones";
-import type { Cartao, Categoria, Fatura, ItemFatura } from "../../tipos";
+import type { Assinatura, Cartao, Categoria, Fatura, ItemFatura } from "../../tipos";
 import { useDados } from "../../use-dados";
 import { melhorDiaParaCompra } from "./datas";
 import { FormCompra } from "./form-compra";
+import { ListaAssinaturas } from "./lista-assinaturas";
 import { ListaFatura, situacaoDaFatura } from "./lista-fatura";
 
 export default function DetalheCartaoPage() {
   const { id } = useParams<{ id: string }>();
   const buscar = useCallback(async () => {
-    const [cartao, faturas, categorias]: [Cartao, Fatura[], Categoria[]] = await Promise.all([
+    const [cartao, faturas, assinaturas, categorias]: [Cartao, Fatura[], Assinatura[], Categoria[]] = await Promise.all([
       cartaoGetById(id),
       faturaGetByCartao(id),
+      assinaturaGetByCartao(id),
       categoriaGetAll(),
     ]);
-    return { cartao, faturas, nomes: new Map(categorias.map((categoria) => [categoria.idCategoria, categoria.nome])) };
+    const nomes = new Map(categorias.map((categoria) => [categoria.idCategoria, categoria.nome]));
+    return { cartao, faturas, assinaturas, nomes };
   }, [id]);
   const { dados, erro, recarregar, atualizar } = useDados(buscar);
 
@@ -33,6 +44,7 @@ export default function DetalheCartaoPage() {
   const [comprando, setComprando] = useState(false);
   const [emPagamento, setEmPagamento] = useState<Fatura | null>(null);
   const [emExclusao, setEmExclusao] = useState<ItemFatura | null>(null);
+  const [emCancelamento, setEmCancelamento] = useState<Assinatura | null>(null);
   const [aviso, setAviso] = useState<{ texto: string } | null>(null);
   const esconderAviso = useCallback(() => setAviso(null), []);
 
@@ -44,7 +56,7 @@ export default function DetalheCartaoPage() {
   if (erro) return <ErroComRetentativa mensagem={erro} aoTentar={recarregar} />;
   if (!dados) return <p className="text-[13px] text-(--apagado)">Carregando...</p>;
 
-  const { cartao, faturas, nomes } = dados;
+  const { cartao, faturas, assinaturas, nomes } = dados;
   const emAberto = faturas.filter((fatura) => !fatura.paga);
   const atual = emAberto[0];
   const disponivel = cartao.limite - emAberto.reduce((soma, fatura) => soma + fatura.total, 0);
@@ -103,6 +115,8 @@ export default function DetalheCartaoPage() {
         aoExcluir={setEmExclusao}
       />
 
+      <ListaAssinaturas assinaturas={assinaturas} nomes={nomes} aoCancelar={setEmCancelamento} />
+
       {comprando && (
         <FormCompra idCartao={cartao.idCartao} aoConcluir={concluir("Compra registrada")} aoFechar={() => setComprando(false)} />
       )}
@@ -137,8 +151,25 @@ export default function DetalheCartaoPage() {
         >
           <p className="text-sm break-words sm:col-span-2">
             Excluir <strong>{emExclusao.descricao}</strong>?
-            {emExclusao.totalParcelas > 1 && ` As ${emExclusao.totalParcelas} parcelas serão removidas.`} Esta ação não pode ser
-            desfeita.
+            {emExclusao.totalParcelas > 1 && ` As ${emExclusao.totalParcelas} parcelas serão removidas.`}
+            {emExclusao.assinatura && " Somente esta cobrança será removida."} Esta ação não pode ser desfeita.
+          </p>
+        </FormModal>
+      )}
+
+      {emCancelamento && (
+        <FormModal
+          titulo="Cancelar assinatura"
+          acao="Cancelar assinatura"
+          voltar="Voltar"
+          perigo
+          enviar={() => assinaturaDeleteById(emCancelamento.idAssinatura)}
+          aoConcluir={concluir("Assinatura cancelada")}
+          aoFechar={() => setEmCancelamento(null)}
+        >
+          <p className="text-sm break-words sm:col-span-2">
+            Cancelar <strong>{emCancelamento.descricao}</strong>? As próximas cobranças não serão lançadas. As já lançadas permanecem
+            nas faturas.
           </p>
         </FormModal>
       )}

@@ -12,6 +12,11 @@ export function situacaoDaFatura(fatura: Fatura) {
   return fatura.dataVencimento < hoje() ? "Em atraso" : "Em aberto";
 }
 
+function formaDoItem(item: ItemFatura) {
+  if (item.assinatura) return "Assinatura";
+  return item.totalParcelas === 1 ? "À vista" : `${item.numeroParcela}/${item.totalParcelas}`;
+}
+
 function mesDaFatura(fatura: Fatura) {
   const [ano, mes] = fatura.dataVencimento.split("-").map(Number);
   return `${MESES_POR_EXTENSO[mes - 1]} de ${ano}`;
@@ -49,7 +54,7 @@ export function ListaFatura({ faturas, selecionada, idAtual, nomes, aoSelecionar
         </span>
       ),
     },
-    { titulo: "Parcela", valor: (item) => (item.totalParcelas === 1 ? "À vista" : `${item.numeroParcela}/${item.totalParcelas}`) },
+    { titulo: "Pagamento", valor: formaDoItem },
     { titulo: "Categoria", valor: (item) => nomes.get(item.idCategoria) ?? "-" },
     { titulo: "Data da compra", valor: (item) => dataCompleta(item.dataCompra) },
     { titulo: "Valor", valor: (item) => reais(item.valor) },

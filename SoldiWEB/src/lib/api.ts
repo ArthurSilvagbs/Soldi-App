@@ -1,4 +1,4 @@
-import type { Cartao, Fatura, Gasto, Renda, RendaCLT } from "@/app/dash/tipos";
+import type { Assinatura, Cartao, Fatura, Gasto, Renda, RendaCLT } from "@/app/dash/tipos";
 import { criarErroDaApi, ErroDeRede, ErroDeSessao } from "./erros";
 import { paginaDaApi } from "./pagina";
 
@@ -559,6 +559,55 @@ export async function compraDeleteById(idCompra: string) {
 
     if (!response.ok) {
         throw await erroDaApi(response, "Não foi possível excluir a compra. Tente de novo.");
+    }
+}
+
+//===== ASSINATURA =====
+
+type DadosAssinatura = {
+    idCartao: string;
+    idCategoria: string;
+    descricao: string;
+    valor: number;
+    primeiraCobranca: string;
+};
+
+export async function assinaturaPost(dados: DadosAssinatura) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/assinatura`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível registrar a assinatura. Tente de novo.");
+    }
+
+    return await response.json();
+}
+
+export async function assinaturaGetByCartao(idCartao: string): Promise<Assinatura[]> {
+
+    const response = await fetchAutenticado(`${URL_BASE}/assinatura/cartao/${idCartao}`);
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível carregar as assinaturas.");
+    }
+
+    return await response.json();
+}
+
+export async function assinaturaDeleteById(id: string) {
+
+    const response = await fetchAutenticado(`${URL_BASE}/assinatura/${id}`, {
+        method: "DELETE"
+    });
+
+    if (!response.ok) {
+        throw await erroDaApi(response, "Não foi possível cancelar a assinatura. Tente de novo.");
     }
 }
 
